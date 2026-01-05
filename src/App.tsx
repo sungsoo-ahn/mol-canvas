@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { Viewer } from '@/components/Viewer/Viewer';
 import { FileDropZone, FileManager } from '@/components/FileManager';
 import { ElementPicker } from '@/components/ui/ElementPicker';
+import { ChatPanel } from '@/components/Chat';
 import { useMoleculeStore } from '@/stores/molecule';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 
@@ -27,6 +29,7 @@ function MoleculeInfo() {
 
 export function App() {
   useKeyboardShortcuts();
+  const [showChat, setShowChat] = useState(true);
 
   return (
     <div className="h-screen w-screen bg-gray-900 flex flex-col">
@@ -39,13 +42,35 @@ export function App() {
           <div className="w-px h-6 bg-gray-600" />
           <ElementPicker />
         </div>
-        <MoleculeInfo />
+        <div className="flex items-center gap-4">
+          <MoleculeInfo />
+          <button
+            onClick={() => setShowChat(!showChat)}
+            className={`px-3 py-1.5 text-sm rounded transition-colors ${
+              showChat
+                ? 'bg-blue-600 text-white'
+                : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+            }`}
+          >
+            Chat
+          </button>
+        </div>
       </div>
 
-      {/* Main viewer area */}
-      <div className="flex-1 relative">
-        <Viewer />
-        <FileDropZone />
+      {/* Main content area */}
+      <div className="flex-1 flex overflow-hidden">
+        {/* Viewer area */}
+        <div className="flex-1 relative">
+          <Viewer />
+          <FileDropZone />
+        </div>
+
+        {/* Chat sidebar */}
+        {showChat && (
+          <div className="w-80 border-l border-gray-700 flex-shrink-0">
+            <ChatPanel />
+          </div>
+        )}
       </div>
 
       {/* Status bar */}
