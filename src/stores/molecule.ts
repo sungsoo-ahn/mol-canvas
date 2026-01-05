@@ -2,11 +2,17 @@ import { create } from 'zustand';
 import type { Molecule, Atom, Bond } from '@/types';
 import { createAtom, createBond, generateAtomId, generateBondId } from '@/core/molecule';
 
+interface ClipboardData {
+  atoms: Atom[];
+  bonds: Bond[];
+}
+
 interface MoleculeState {
   molecule: Molecule | null;
   selectedAtomIds: Set<number>;
   hoveredAtomId: number | null;
   isDragging: boolean;
+  clipboard: ClipboardData | null;
 
   // Actions
   loadMolecule: (mol: Molecule) => void;
@@ -30,6 +36,11 @@ interface MoleculeState {
   deleteBond: (id: number) => void;
   toggleBond: (atom1: number, atom2: number) => void;
 
+  // Clipboard operations
+  copySelectedAtoms: () => void;
+  cutSelectedAtoms: () => void;
+  pasteAtoms: (offset?: [number, number, number]) => void;
+
   // Batch updates
   updateAtomStyle: (id: number, style: Partial<Atom['style']>) => void;
   updateBondStyle: (id: number, style: Partial<Bond['style']>) => void;
@@ -40,6 +51,7 @@ export const useMoleculeStore = create<MoleculeState>((set, get) => ({
   selectedAtomIds: new Set(),
   hoveredAtomId: null,
   isDragging: false,
+  clipboard: null,
 
   loadMolecule: (mol) => set({
     molecule: mol,
@@ -169,6 +181,97 @@ export const useMoleculeStore = create<MoleculeState>((set, get) => ({
     } else {
       get().addBond(atom1, atom2);
     }
+  },
+
+  copySelectedAtoms: () => {
+    const state = get();
+    if (!state.molecule || state.selectedAtomIds.size === 0) return;
+
+    // Get selected atoms
+    const selectedAtoms = state.molecule.atoms.filter(a =>
+      state.selectedAtomIds.has(a.id)
+    );
+
+    // Get bonds between selected atoms
+    const selectedBonds = state.molecule.bonds.filter(b =>
+      state.selectedAtomIds.has(b.atom1) && state.selectedAtomIds.has(b.atom2)
+    );
+
+    // Deep copy atoms and bonds
+    const copiedAtoms = selectedAtoms.map(a => ({ ...a, style: { ...a.style } }));
+    const copiedBonds = selectedBonds.map(b => ({ ...b, style: { ...b.style } }));
+
+    set({ clipboard: { atoms: copiedAtoms, bonds: copiedBonds } });
+
+    // Also copy to system clipboard as XYZ format
+    const xyzLines = [
+      String(copiedAtoms.length),
+      'Copied atoms from MolCanvas',
+      ...copiedAtoms.map(a =>
+        `${a.element} ${a.position[0].toFixed(6)} ${a.position[1].toFixed(6)} ${a.position[2].toFixed(6)}`
+      ),
+    ];
+    navigator.clipboard.writeText(xyzLines.join('\n')).catch(() => {
+      // Ignore clipboard errors (may not have permission)
+    });
+  },
+
+  cutSelectedAtoms: () => {
+    const state = get();
+    if (!state.molecule || state.selectedAtomIds.size === 0) return;
+
+    // First copy
+    get().copySelectedAtoms();
+
+    // Then delete
+    const idsToDelete = Array.from(state.selectedAtomIds);
+    get().deleteAtoms(idsToDelete);
+  },
+
+  pasteAtoms: (offset = [1.5, 1.5, 0]) => {
+    const state = get();
+    if (!state.clipboard || state.clipboard.atoms.length === 0) return;
+    if (!state.molecule) return;
+
+    // Create mapping from old atom IDs to new atom IDs
+    const idMap = new Map<number, number>();
+
+    // Create new atoms with new IDs and offset positions
+    const newAtoms: Atom[] = state.clipboard.atoms.map(a => {
+      const newId = generateAtomId();
+      idMap.set(a.id, newId);
+      return {
+        ...a,
+        id: newId,
+        position: [
+          a.position[0] + offset[0],
+          a.position[1] + offset[1],
+          a.position[2] + offset[2],
+        ] as [number, number, number],
+        style: { ...a.style },
+      };
+    });
+
+    // Create new bonds with remapped atom IDs
+    const newBonds: Bond[] = state.clipboard.bonds.map(b => ({
+      ...b,
+      id: generateBondId(),
+      atom1: idMap.get(b.atom1)!,
+      atom2: idMap.get(b.atom2)!,
+      style: { ...b.style },
+    }));
+
+    // Add to molecule and select the new atoms
+    const newSelection = new Set(newAtoms.map(a => a.id));
+
+    set({
+      molecule: {
+        ...state.molecule,
+        atoms: [...state.molecule.atoms, ...newAtoms],
+        bonds: [...state.molecule.bonds, ...newBonds],
+      },
+      selectedAtomIds: newSelection,
+    });
   },
 
   updateAtomStyle: (id, style) => set((state) => {

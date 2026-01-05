@@ -2,18 +2,28 @@ import { useStyleStore } from '@/stores/style';
 import { getElementData } from '@/core/elements';
 import { Slider } from '@/components/ui/Slider';
 import { ColorPicker } from '@/components/ui/ColorPicker';
+import type { RenderMode } from '@/types';
 
 const COMMON_ELEMENTS = ['C', 'H', 'O', 'N', 'S', 'P', 'F', 'Cl', 'Br'];
+
+const RENDER_MODES: { value: RenderMode; label: string }[] = [
+  { value: 'ball-and-stick', label: 'Ball & Stick' },
+  { value: 'stick', label: 'Stick' },
+  { value: 'space-filling', label: 'Space Filling' },
+  { value: 'wireframe', label: 'Wireframe' },
+];
 
 export function StylePanel() {
   const atomScale = useStyleStore((state) => state.atomScale);
   const bondScale = useStyleStore((state) => state.bondScale);
   const backgroundColor = useStyleStore((state) => state.backgroundColor);
   const elementStyles = useStyleStore((state) => state.elementStyles);
+  const renderMode = useStyleStore((state) => state.renderMode);
   const setAtomScale = useStyleStore((state) => state.setAtomScale);
   const setBondScale = useStyleStore((state) => state.setBondScale);
   const setBackgroundColor = useStyleStore((state) => state.setBackgroundColor);
   const setElementStyle = useStyleStore((state) => state.setElementStyle);
+  const setRenderMode = useStyleStore((state) => state.setRenderMode);
   const resetStyles = useStyleStore((state) => state.resetStyles);
 
   const getElementColor = (element: string): string => {
@@ -33,6 +43,28 @@ export function StylePanel() {
 
       {/* Scrollable content */}
       <div className="flex-1 overflow-y-auto p-4 space-y-6">
+        {/* Render Mode Section */}
+        <section>
+          <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
+            Render Mode
+          </h3>
+          <div className="grid grid-cols-2 gap-2">
+            {RENDER_MODES.map((mode) => (
+              <button
+                key={mode.value}
+                onClick={() => setRenderMode(mode.value)}
+                className={`px-2 py-1.5 text-xs rounded transition-colors ${
+                  renderMode === mode.value
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                }`}
+              >
+                {mode.label}
+              </button>
+            ))}
+          </div>
+        </section>
+
         {/* Sizing Section */}
         <section>
           <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">

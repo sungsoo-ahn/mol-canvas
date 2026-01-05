@@ -8,6 +8,9 @@ export function useKeyboardShortcuts() {
   const clearSelection = useMoleculeStore((state) => state.clearSelection);
   const selectAll = useMoleculeStore((state) => state.selectAll);
   const molecule = useMoleculeStore((state) => state.molecule);
+  const copySelectedAtoms = useMoleculeStore((state) => state.copySelectedAtoms);
+  const cutSelectedAtoms = useMoleculeStore((state) => state.cutSelectedAtoms);
+  const pasteAtoms = useMoleculeStore((state) => state.pasteAtoms);
 
   const undo = useHistoryStore((state) => state.undo);
   const redo = useHistoryStore((state) => state.redo);
@@ -48,6 +51,31 @@ export function useKeyboardShortcuts() {
       if (isMeta && e.key === 'a') {
         e.preventDefault();
         selectAll();
+        return;
+      }
+
+      // Copy: Cmd/Ctrl + C
+      if (isMeta && e.key === 'c') {
+        e.preventDefault();
+        if (selectedAtomIds.size > 0) {
+          copySelectedAtoms();
+        }
+        return;
+      }
+
+      // Cut: Cmd/Ctrl + X
+      if (isMeta && e.key === 'x') {
+        e.preventDefault();
+        if (selectedAtomIds.size > 0) {
+          cutSelectedAtoms();
+        }
+        return;
+      }
+
+      // Paste: Cmd/Ctrl + V
+      if (isMeta && e.key === 'v') {
+        e.preventDefault();
+        pasteAtoms();
         return;
       }
 
@@ -109,5 +137,5 @@ export function useKeyboardShortcuts() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedAtomIds, clearSelection, selectAll, molecule, undo, redo, canUndo, canRedo]);
+  }, [selectedAtomIds, clearSelection, selectAll, molecule, copySelectedAtoms, cutSelectedAtoms, pasteAtoms, undo, redo, canUndo, canRedo]);
 }

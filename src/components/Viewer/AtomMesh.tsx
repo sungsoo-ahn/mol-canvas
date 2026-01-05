@@ -47,9 +47,11 @@ export const AtomMesh = memo(function AtomMesh({ atom }: AtomMeshProps) {
   const radius =
     renderMode === 'space-filling'
       ? atom.style.radius
-      : renderMode === 'wireframe' || renderMode === 'stick'
-        ? atom.style.radius * 0.2
-        : atom.style.radius * atomScale;
+      : renderMode === 'stick'
+        ? 0.15  // Fixed small size for stick mode (same as bond width)
+        : renderMode === 'wireframe'
+          ? 0.05  // Tiny dots for wireframe
+          : atom.style.radius * atomScale;
 
   // Determine color (selection/hover/dragging override)
   // Check for custom element color in style store, otherwise use atom's default

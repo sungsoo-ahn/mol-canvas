@@ -9,22 +9,15 @@ import { createMolecule, createAtom } from '@/core/molecule';
 
 export function AddAtomPlane() {
   const { camera } = useThree();
-  const lastClickTime = useRef(0);
   const raycaster = useRef(new THREE.Raycaster());
+  const lastPointerPos = useRef(new THREE.Vector2());
 
   const molecule = useMoleculeStore((state) => state.molecule);
   const loadMolecule = useMoleculeStore((state) => state.loadMolecule);
   const selectedElement = useStyleStore((state) => state.selectedElement);
 
-  const handleClick = useCallback(
+  const handleDoubleClick = useCallback(
     (e: ThreeEvent<MouseEvent>) => {
-      // Check for double-click (within 300ms)
-      const now = Date.now();
-      const isDoubleClick = now - lastClickTime.current < 300;
-      lastClickTime.current = now;
-
-      if (!isDoubleClick) return;
-
       e.stopPropagation();
 
       // Calculate position in 3D space
@@ -66,23 +59,21 @@ export function AddAtomPlane() {
     [camera, molecule, loadMolecule, selectedElement]
   );
 
+  // Update raycaster on pointer move for position calculation
   const handlePointerMove = useCallback(
     (e: ThreeEvent<PointerEvent>) => {
-      // Update raycaster for click position calculation
-      raycaster.current.setFromCamera(
-        new THREE.Vector2(
-          (e.clientX / window.innerWidth) * 2 - 1,
-          -(e.clientY / window.innerHeight) * 2 + 1
-        ),
-        camera
+      lastPointerPos.current.set(
+        (e.clientX / window.innerWidth) * 2 - 1,
+        -(e.clientY / window.innerHeight) * 2 + 1
       );
+      raycaster.current.setFromCamera(lastPointerPos.current, camera);
     },
     [camera]
   );
 
   return (
     <mesh
-      onClick={handleClick}
+      onDoubleClick={handleDoubleClick}
       onPointerMove={handlePointerMove}
       visible={false}
     >
