@@ -8,6 +8,35 @@ import { ColorPicker } from '@/components/ui/ColorPicker';
 import { createSupercellCommand } from '@/core/commands';
 import type { RenderMode, MaterialPreset } from '@/types';
 
+const themeClasses = {
+  dark: {
+    container: 'bg-gray-800 border-gray-700',
+    header: 'border-gray-700',
+    headerText: 'text-white',
+    sectionTitle: 'text-gray-400',
+    button: 'bg-gray-700 text-gray-300 hover:bg-gray-600',
+    buttonActive: 'bg-blue-600 text-white',
+    label: 'text-gray-300',
+    labelMuted: 'text-gray-500',
+    checkbox: 'bg-gray-700 border-gray-600',
+    input: 'bg-gray-700 text-white border-gray-600 focus:border-blue-500',
+    resetButton: 'text-gray-400 hover:text-white bg-gray-700 hover:bg-gray-600',
+  },
+  light: {
+    container: 'bg-white border-gray-200',
+    header: 'border-gray-200',
+    headerText: 'text-gray-900',
+    sectionTitle: 'text-gray-500',
+    button: 'bg-gray-100 text-gray-700 hover:bg-gray-200',
+    buttonActive: 'bg-blue-500 text-white',
+    label: 'text-gray-700',
+    labelMuted: 'text-gray-500',
+    checkbox: 'bg-white border-gray-300',
+    input: 'bg-white text-gray-900 border-gray-300 focus:border-blue-500',
+    resetButton: 'text-gray-500 hover:text-gray-900 bg-gray-100 hover:bg-gray-200',
+  },
+};
+
 const COMMON_ELEMENTS = ['C', 'H', 'O', 'N', 'S', 'P', 'F', 'Cl', 'Br'];
 
 const RENDER_MODES: { value: RenderMode; label: string }[] = [
@@ -40,6 +69,8 @@ const ENVIRONMENT_PRESETS: { value: EnvironmentPresetValue; label: string }[] = 
 ];
 
 export function StylePanel() {
+  const uiTheme = useStyleStore((state) => state.uiTheme);
+  const theme = themeClasses[uiTheme];
   const atomScale = useStyleStore((state) => state.atomScale);
   const bondScale = useStyleStore((state) => state.bondScale);
   const backgroundColor = useStyleStore((state) => state.backgroundColor);
@@ -96,17 +127,17 @@ export function StylePanel() {
   };
 
   return (
-    <div className="w-64 h-full bg-gray-800 border-r border-gray-700 flex flex-col">
+    <div className={`w-64 h-full border-r flex flex-col ${theme.container}`}>
       {/* Header */}
-      <div className="px-4 py-3 border-b border-gray-700">
-        <h2 className="text-sm font-medium text-white">Style</h2>
+      <div className={`px-4 py-3 border-b ${theme.header}`}>
+        <h2 className={`text-sm font-medium ${theme.headerText}`}>Style</h2>
       </div>
 
       {/* Scrollable content */}
       <div className="flex-1 overflow-y-auto p-4 space-y-6">
         {/* Render Mode Section */}
         <section>
-          <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
+          <h3 className={`text-xs font-semibold uppercase tracking-wider mb-3 ${theme.sectionTitle}`}>
             Render Mode
           </h3>
           <div className="grid grid-cols-2 gap-2">
@@ -115,9 +146,7 @@ export function StylePanel() {
                 key={mode.value}
                 onClick={() => setRenderMode(mode.value)}
                 className={`px-2 py-1.5 text-xs rounded transition-colors ${
-                  renderMode === mode.value
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                  renderMode === mode.value ? theme.buttonActive : theme.button
                 }`}
               >
                 {mode.label}
@@ -128,7 +157,7 @@ export function StylePanel() {
 
         {/* Material Preset Section */}
         <section>
-          <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
+          <h3 className={`text-xs font-semibold uppercase tracking-wider mb-3 ${theme.sectionTitle}`}>
             Material
           </h3>
           <div className="grid grid-cols-2 gap-2">
@@ -137,9 +166,7 @@ export function StylePanel() {
                 key={preset.value}
                 onClick={() => setMaterialPreset(preset.value)}
                 className={`px-2 py-1.5 text-xs rounded transition-colors ${
-                  materialPreset === preset.value
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                  materialPreset === preset.value ? theme.buttonActive : theme.button
                 }`}
               >
                 {preset.label}
@@ -150,18 +177,18 @@ export function StylePanel() {
 
         {/* Effects Section */}
         <section>
-          <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
+          <h3 className={`text-xs font-semibold uppercase tracking-wider mb-3 ${theme.sectionTitle}`}>
             Effects
           </h3>
 
           {/* Outlines */}
           <div className="space-y-2 mb-4">
-            <label className="flex items-center gap-2 text-xs text-gray-300">
+            <label className={`flex items-center gap-2 text-xs ${theme.label}`}>
               <input
                 type="checkbox"
                 checked={outlineEnabled}
                 onChange={(e) => setOutlineEnabled(e.target.checked)}
-                className="rounded bg-gray-700 border-gray-600"
+                className={`rounded ${theme.checkbox}`}
               />
               Outlines
             </label>
@@ -186,12 +213,12 @@ export function StylePanel() {
 
           {/* Ambient Occlusion */}
           <div className="space-y-2">
-            <label className="flex items-center gap-2 text-xs text-gray-300">
+            <label className={`flex items-center gap-2 text-xs ${theme.label}`}>
               <input
                 type="checkbox"
                 checked={aoEnabled}
                 onChange={(e) => setAoEnabled(e.target.checked)}
-                className="rounded bg-gray-700 border-gray-600"
+                className={`rounded ${theme.checkbox}`}
               />
               Ambient Occlusion
             </label>
@@ -212,17 +239,17 @@ export function StylePanel() {
 
         {/* Lighting Section */}
         <section>
-          <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
+          <h3 className={`text-xs font-semibold uppercase tracking-wider mb-3 ${theme.sectionTitle}`}>
             Lighting
           </h3>
 
           {/* Unlit Mode Toggle */}
-          <label className="flex items-center gap-2 text-xs text-gray-300 mb-3">
+          <label className={`flex items-center gap-2 text-xs mb-3 ${theme.label}`}>
             <input
               type="checkbox"
               checked={unlitMode}
               onChange={(e) => setUnlitMode(e.target.checked)}
-              className="rounded bg-gray-700 border-gray-600"
+              className={`rounded ${theme.checkbox}`}
             />
             Unlit Mode (no shading)
           </label>
@@ -250,16 +277,14 @@ export function StylePanel() {
 
           {!unlitMode && (
             <div className="mt-4">
-              <h4 className="text-xs text-gray-500 mb-2">Environment Map</h4>
+              <h4 className={`text-xs mb-2 ${theme.labelMuted}`}>Environment Map</h4>
               <div className="grid grid-cols-3 gap-1">
                 {ENVIRONMENT_PRESETS.map((preset) => (
                   <button
                     key={preset.value}
                     onClick={() => setEnvironmentPreset(preset.value)}
                     className={`px-2 py-1 text-xs rounded transition-colors ${
-                      environmentPreset === preset.value
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                      environmentPreset === preset.value ? theme.buttonActive : theme.button
                     }`}
                   >
                     {preset.label}
@@ -284,7 +309,7 @@ export function StylePanel() {
 
         {/* Sizing Section */}
         <section>
-          <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
+          <h3 className={`text-xs font-semibold uppercase tracking-wider mb-3 ${theme.sectionTitle}`}>
             Sizing
           </h3>
           <Slider
@@ -307,7 +332,7 @@ export function StylePanel() {
 
         {/* Colors Section */}
         <section>
-          <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
+          <h3 className={`text-xs font-semibold uppercase tracking-wider mb-3 ${theme.sectionTitle}`}>
             Colors
           </h3>
           <ColorPicker
@@ -317,7 +342,7 @@ export function StylePanel() {
           />
 
           <div className="mt-4">
-            <h4 className="text-xs text-gray-500 mb-2">Element Colors</h4>
+            <h4 className={`text-xs mb-2 ${theme.labelMuted}`}>Element Colors</h4>
             <div className="grid grid-cols-3 gap-2">
               {COMMON_ELEMENTS.map((element) => (
                 <ElementColorButton
@@ -334,45 +359,45 @@ export function StylePanel() {
         {/* Crystal Section - only for CIF files */}
         {isCrystalStructure() && (
           <section>
-            <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
+            <h3 className={`text-xs font-semibold uppercase tracking-wider mb-3 ${theme.sectionTitle}`}>
               Crystal
             </h3>
             <div className="space-y-3">
-              <p className="text-xs text-gray-500">Supercell Replication</p>
+              <p className={`text-xs ${theme.labelMuted}`}>Supercell Replication</p>
               <div className="flex gap-2 items-center">
                 <div className="flex-1">
-                  <label className="block text-xs text-gray-400 mb-1">a</label>
+                  <label className={`block text-xs mb-1 ${theme.sectionTitle}`}>a</label>
                   <input
                     type="number"
                     min={1}
                     max={10}
                     value={supercellA}
                     onChange={(e) => setSupercellA(Math.max(1, parseInt(e.target.value) || 1))}
-                    className="w-full px-2 py-1 text-sm bg-gray-700 text-white rounded border border-gray-600 focus:border-blue-500 focus:outline-none"
+                    className={`w-full px-2 py-1 text-sm rounded border focus:outline-none ${theme.input}`}
                   />
                 </div>
-                <span className="text-gray-500 pt-5">×</span>
+                <span className={`pt-5 ${theme.labelMuted}`}>×</span>
                 <div className="flex-1">
-                  <label className="block text-xs text-gray-400 mb-1">b</label>
+                  <label className={`block text-xs mb-1 ${theme.sectionTitle}`}>b</label>
                   <input
                     type="number"
                     min={1}
                     max={10}
                     value={supercellB}
                     onChange={(e) => setSupercellB(Math.max(1, parseInt(e.target.value) || 1))}
-                    className="w-full px-2 py-1 text-sm bg-gray-700 text-white rounded border border-gray-600 focus:border-blue-500 focus:outline-none"
+                    className={`w-full px-2 py-1 text-sm rounded border focus:outline-none ${theme.input}`}
                   />
                 </div>
-                <span className="text-gray-500 pt-5">×</span>
+                <span className={`pt-5 ${theme.labelMuted}`}>×</span>
                 <div className="flex-1">
-                  <label className="block text-xs text-gray-400 mb-1">c</label>
+                  <label className={`block text-xs mb-1 ${theme.sectionTitle}`}>c</label>
                   <input
                     type="number"
                     min={1}
                     max={10}
                     value={supercellC}
                     onChange={(e) => setSupercellC(Math.max(1, parseInt(e.target.value) || 1))}
-                    className="w-full px-2 py-1 text-sm bg-gray-700 text-white rounded border border-gray-600 focus:border-blue-500 focus:outline-none"
+                    className={`w-full px-2 py-1 text-sm rounded border focus:outline-none ${theme.input}`}
                   />
                 </div>
               </div>
@@ -391,7 +416,7 @@ export function StylePanel() {
         <section>
           <button
             onClick={resetStyles}
-            className="w-full px-3 py-2 text-sm text-gray-400 hover:text-white bg-gray-700 hover:bg-gray-600 rounded transition-colors"
+            className={`w-full px-3 py-2 text-sm rounded transition-colors ${theme.resetButton}`}
           >
             Reset to Defaults
           </button>

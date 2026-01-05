@@ -79,6 +79,20 @@ export function createClient(apiKey: string): Anthropic {
   });
 }
 
+// Helper to wrap API calls with timeout
+async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
+  let timeoutId: ReturnType<typeof setTimeout>;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timeoutId = setTimeout(() => reject(new Error(message)), timeoutMs);
+  });
+
+  try {
+    return await Promise.race([promise, timeoutPromise]);
+  } finally {
+    clearTimeout(timeoutId!);
+  }
+}
+
 /**
  * Send a message to Claude and handle tool calls
  */
@@ -96,14 +110,21 @@ export async function sendMessage(
     content: msg.content,
   }));
 
-  // Initial API call
-  let response = await client.messages.create({
-    model: 'claude-3-5-haiku-20241022',
-    max_tokens: 4096,
-    system: systemPrompt,
-    tools: moleculeTools,
-    messages: anthropicMessages,
-  });
+  // API call timeout (60 seconds)
+  const API_TIMEOUT = 60000;
+
+  // Initial API call with timeout
+  let response = await withTimeout(
+    client.messages.create({
+      model: 'claude-3-5-haiku-20241022',
+      max_tokens: 4096,
+      system: systemPrompt,
+      tools: moleculeTools,
+      messages: anthropicMessages,
+    }),
+    API_TIMEOUT,
+    'Request timed out. The server took too long to respond. Please try again.'
+  );
 
   // Collect all text responses
   const textParts: string[] = [];
@@ -150,18 +171,22 @@ export async function sendMessage(
       }),
     };
 
-    // Continue the conversation with tool results
-    response = await client.messages.create({
-      model: 'claude-3-5-haiku-20241022',
-      max_tokens: 4096,
-      system: systemPrompt,
-      tools: moleculeTools,
-      messages: [
-        ...anthropicMessages,
-        { role: 'assistant', content: response.content as ContentBlock[] },
-        toolResults,
-      ],
-    });
+    // Continue the conversation with tool results (with timeout)
+    response = await withTimeout(
+      client.messages.create({
+        model: 'claude-3-5-haiku-20241022',
+        max_tokens: 4096,
+        system: systemPrompt,
+        tools: moleculeTools,
+        messages: [
+          ...anthropicMessages,
+          { role: 'assistant', content: response.content as ContentBlock[] },
+          toolResults,
+        ],
+      }),
+      API_TIMEOUT,
+      'Request timed out while processing tool results. Please try again.'
+    );
   }
 
   // Extract final text response

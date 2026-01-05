@@ -1,8 +1,40 @@
 import { useState, useRef, useEffect } from 'react';
 import { useChatStore } from '@/stores/chat';
+import { useStyleStore } from '@/stores/style';
 import { ApiKeyModal } from './ApiKeyModal';
 
+const themeClasses = {
+  dark: {
+    container: 'bg-gray-850',
+    header: 'border-gray-700',
+    headerText: 'text-gray-300',
+    headerButton: 'text-gray-500 hover:text-gray-300',
+    placeholder: 'text-gray-500',
+    placeholderHint: 'text-gray-600',
+    userBubble: 'bg-blue-600 text-white',
+    assistantBubble: 'bg-gray-700 text-gray-100',
+    loadingBubble: 'bg-gray-700 text-gray-400',
+    input: 'bg-gray-700 border-gray-600 text-white placeholder-gray-400',
+    inputBorder: 'border-gray-700',
+  },
+  light: {
+    container: 'bg-gray-50',
+    header: 'border-gray-200',
+    headerText: 'text-gray-700',
+    headerButton: 'text-gray-500 hover:text-gray-700',
+    placeholder: 'text-gray-400',
+    placeholderHint: 'text-gray-500',
+    userBubble: 'bg-blue-500 text-white',
+    assistantBubble: 'bg-white text-gray-800 border border-gray-200',
+    loadingBubble: 'bg-white text-gray-500 border border-gray-200',
+    input: 'bg-white border-gray-300 text-gray-900 placeholder-gray-400',
+    inputBorder: 'border-gray-200',
+  },
+};
+
 export function ChatPanel() {
+  const uiTheme = useStyleStore((state) => state.uiTheme);
+  const theme = themeClasses[uiTheme];
   const [input, setInput] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -39,13 +71,13 @@ export function ChatPanel() {
 
   return (
     <>
-      <div className="flex flex-col h-full bg-gray-850">
+      <div className={`flex flex-col h-full ${theme.container}`}>
         {/* Header */}
-        <div className="flex items-center justify-between px-3 py-2 border-b border-gray-700">
-          <span className="text-sm font-medium text-gray-300">Chat with Claude</span>
+        <div className={`flex items-center justify-between px-3 py-2 border-b ${theme.header}`}>
+          <span className={`text-sm font-medium ${theme.headerText}`}>Chat with Claude</span>
           <button
             onClick={() => setShowApiKeyModal(true)}
-            className="text-xs text-gray-500 hover:text-gray-300 transition-colors"
+            className={`text-xs ${theme.headerButton} transition-colors`}
           >
             {apiKey ? 'Change API Key' : 'Set API Key'}
           </button>
@@ -54,9 +86,9 @@ export function ChatPanel() {
         {/* Messages */}
         <div className="flex-1 overflow-y-auto p-3 space-y-3">
           {messages.length === 0 && (
-            <div className="text-gray-500 text-sm text-center py-8">
+            <div className={`${theme.placeholder} text-sm text-center py-8`}>
               <p>Ask Claude about your molecule or request changes.</p>
-              <p className="mt-2 text-xs text-gray-600">
+              <p className={`mt-2 text-xs ${theme.placeholderHint}`}>
                 Examples: "What atoms are in this molecule?" or "Delete all hydrogen atoms"
               </p>
             </div>
@@ -69,9 +101,7 @@ export function ChatPanel() {
             >
               <div
                 className={`max-w-[85%] rounded-lg px-3 py-2 text-sm ${
-                  msg.role === 'user'
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-700 text-gray-100'
+                  msg.role === 'user' ? theme.userBubble : theme.assistantBubble
                 }`}
               >
                 <pre className="whitespace-pre-wrap font-sans">{msg.content}</pre>
@@ -81,7 +111,7 @@ export function ChatPanel() {
 
           {isLoading && (
             <div className="flex justify-start">
-              <div className="bg-gray-700 rounded-lg px-3 py-2 text-sm text-gray-400">
+              <div className={`${theme.loadingBubble} rounded-lg px-3 py-2 text-sm`}>
                 <span className="inline-flex items-center gap-1">
                   <span className="animate-pulse">Thinking</span>
                   <span className="animate-bounce">...</span>
@@ -108,7 +138,7 @@ export function ChatPanel() {
         </div>
 
         {/* Input */}
-        <form onSubmit={handleSubmit} className="p-3 border-t border-gray-700">
+        <form onSubmit={handleSubmit} className={`p-3 border-t ${theme.inputBorder}`}>
           <div className="flex gap-2">
             <textarea
               ref={inputRef}
@@ -118,7 +148,7 @@ export function ChatPanel() {
               placeholder={apiKey ? "Ask about the molecule..." : "Set API key to start chatting..."}
               disabled={isLoading || !apiKey}
               rows={1}
-              className="flex-1 bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-400 resize-none focus:outline-none focus:border-blue-500 disabled:opacity-50"
+              className={`flex-1 ${theme.input} border rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:border-blue-500 disabled:opacity-50`}
             />
             <button
               type="submit"
