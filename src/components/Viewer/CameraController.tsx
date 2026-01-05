@@ -68,7 +68,7 @@ export function CameraController() {
       const delta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
       const angle = delta * rotationSpeedRef.current;
 
-      // Rotate camera around the specified axis at the origin
+      // Rotate camera around the specified world axis at the origin
       const axis = new THREE.Vector3(
         currentAxis === 'x' ? 1 : 0,
         currentAxis === 'y' ? 1 : 0,
@@ -80,10 +80,32 @@ export function CameraController() {
       position.applyAxisAngle(axis, angle);
       camera.position.copy(position);
 
-      // Also rotate the up vector to maintain proper orientation
-      const up = camera.up.clone();
-      up.applyAxisAngle(axis, angle);
-      camera.up.copy(up);
+      // Keep the up vector aligned with the rotation axis for stability
+      // This prevents the view from tilting unexpectedly
+      if (currentAxis === 'y') {
+        // Rotating around Y - keep up as Y
+        camera.up.set(0, 1, 0);
+      } else if (currentAxis === 'x') {
+        // Rotating around X - keep up perpendicular to X in the current view plane
+        const up = camera.up.clone();
+        up.applyAxisAngle(axis, angle);
+        // Project onto YZ plane and normalize
+        up.x = 0;
+        if (up.length() > 0.01) {
+          up.normalize();
+          camera.up.copy(up);
+        }
+      } else if (currentAxis === 'z') {
+        // Rotating around Z - keep up perpendicular to Z in the current view plane
+        const up = camera.up.clone();
+        up.applyAxisAngle(axis, angle);
+        // Project onto XY plane and normalize
+        up.z = 0;
+        if (up.length() > 0.01) {
+          up.normalize();
+          camera.up.copy(up);
+        }
+      }
 
       // Look at origin
       camera.lookAt(0, 0, 0);

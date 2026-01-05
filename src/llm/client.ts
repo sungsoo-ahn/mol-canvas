@@ -35,6 +35,14 @@ You have access to tools that let you:
 - Add and delete bonds (single, double, or triple)
 - Select atoms in the viewer
 - Rotate selected atoms around X/Y/Z axes
+- Create supercells for crystal structures (CIF files)
+
+**Code Execution (execute_code):**
+- Execute JavaScript code to modify molecules programmatically
+- Access to atoms array, bonds array, and helper functions
+- Use gaussian(mean, stddev) for random noise
+- Use getCentroid(), getAtomsByElement(), getSelectedAtoms()
+- Great for bulk operations like adding noise, scaling, filtering
 
 **Rendering Styles:**
 - Set render mode: ball-and-stick, stick, space-filling, wireframe
@@ -53,6 +61,8 @@ You have access to tools that let you:
 - Set custom colors for specific elements
 
 When the user asks you to modify the molecule or change the view, use the appropriate tools. Always confirm what you did after making changes.
+
+When using execute_code, write simple, efficient code. Avoid infinite loops.
 
 When discussing chemistry, be accurate and educational. If you're unsure about something, say so.
 
@@ -98,8 +108,16 @@ export async function sendMessage(
   // Collect all text responses
   const textParts: string[] = [];
 
-  // Handle tool use in a loop
+  // Handle tool use in a loop with iteration limit
+  const MAX_TOOL_ITERATIONS = 10;
+  let toolIterations = 0;
+
   while (response.stop_reason === 'tool_use') {
+    toolIterations++;
+    if (toolIterations > MAX_TOOL_ITERATIONS) {
+      textParts.push('\n\n[Tool iteration limit reached. Stopping to prevent infinite loop.]');
+      break;
+    }
     const toolUseBlocks = response.content.filter(
       (block): block is ToolUseBlock => block.type === 'tool_use'
     );

@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import type { AtomStyle, BondStyle, RenderMode, MaterialPreset, StylePreset } from '@/types';
 
+export type UITheme = 'light' | 'dark';
+
 interface StyleState {
   elementStyles: Record<string, Partial<AtomStyle>>;
   defaultBondStyle: Partial<BondStyle>;
@@ -26,6 +28,9 @@ interface StyleState {
   environmentIntensity: number;
   unlitMode: boolean;
 
+  // UI Theme
+  uiTheme: UITheme;
+
   // Actions
   setElementStyle: (element: string, style: Partial<AtomStyle>) => void;
   setBondStyle: (style: Partial<BondStyle>) => void;
@@ -47,10 +52,23 @@ interface StyleState {
   setEnvironmentPreset: (preset: 'none' | 'studio' | 'sunset' | 'dawn' | 'night' | 'warehouse' | 'forest' | 'apartment' | 'city') => void;
   setEnvironmentIntensity: (intensity: number) => void;
   setUnlitMode: (enabled: boolean) => void;
+  setUITheme: (theme: UITheme) => void;
+  toggleUITheme: () => void;
   loadPreset: (preset: StylePreset) => void;
   savePreset: (name: string) => StylePreset;
   resetStyles: () => void;
 }
+
+// Get initial theme from localStorage or system preference
+const getInitialTheme = (): UITheme => {
+  const stored = localStorage.getItem('molcanvas_ui_theme');
+  if (stored === 'light' || stored === 'dark') return stored;
+  // Check system preference
+  if (typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: light)').matches) {
+    return 'light';
+  }
+  return 'dark';
+};
 
 const defaultState = {
   elementStyles: {} as Record<string, Partial<AtomStyle>>,
@@ -76,6 +94,7 @@ const defaultState = {
   environmentPreset: 'none' as const,
   environmentIntensity: 1.0,
   unlitMode: false,
+  uiTheme: getInitialTheme(),
 };
 
 export const useStyleStore = create<StyleState>((set, get) => ({
@@ -127,6 +146,17 @@ export const useStyleStore = create<StyleState>((set, get) => ({
   setEnvironmentIntensity: (intensity) => set({ environmentIntensity: intensity }),
 
   setUnlitMode: (enabled) => set({ unlitMode: enabled }),
+
+  setUITheme: (theme) => {
+    localStorage.setItem('molcanvas_ui_theme', theme);
+    set({ uiTheme: theme });
+  },
+
+  toggleUITheme: () => {
+    const newTheme = get().uiTheme === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('molcanvas_ui_theme', newTheme);
+    set({ uiTheme: newTheme });
+  },
 
   loadPreset: (preset) => set({
     elementStyles: preset.elementStyles,

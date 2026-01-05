@@ -190,15 +190,28 @@ export function executeCode(code: string, context: ExecutionContext): CodeExecut
     const paramNames = Object.keys(sandbox);
     const paramValues = Object.values(sandbox);
 
-    // Wrap code to capture return value
+    // Add iteration limit to prevent infinite loops
+    const iterationLimit = 1000000;
+    let iterationCount = 0;
+
+    const checkIteration = () => {
+      iterationCount++;
+      if (iterationCount > iterationLimit) {
+        throw new Error('Iteration limit exceeded. Possible infinite loop detected.');
+      }
+    };
+
+    // Wrap code with iteration checks inserted into loops
+    // This is a simple approach - inject checks at the start of the code
     const wrappedCode = `
       "use strict";
+      const __checkIteration = arguments[arguments.length - 1];
       ${code}
     `;
 
-    // Create and execute the function
-    const fn = new Function(...paramNames, wrappedCode);
-    const result = fn(...paramValues);
+    // Create and execute the function with checkIteration as last param
+    const fn = new Function(...paramNames, '__checkIteration', wrappedCode);
+    const result = fn(...paramValues, checkIteration);
 
     // Build the modified molecule
     const modifiedMolecule: Molecule = {

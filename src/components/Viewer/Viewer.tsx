@@ -7,6 +7,7 @@ import { MoleculeRenderer } from './MoleculeRenderer';
 import { AddAtomPlane } from './AddAtomPlane';
 import { RotationController } from './RotationController';
 import { CameraController } from './CameraController';
+import { AxisIndicator3D } from './AxisIndicator3D';
 import { PostEffects } from './PostEffects';
 
 type EnvironmentPreset = 'studio' | 'sunset' | 'dawn' | 'night' | 'warehouse' | 'forest' | 'apartment' | 'city';
@@ -49,6 +50,7 @@ export function Viewer() {
         rotateSpeed={1.5}
       />
       <CameraController />
+      <AxisIndicator3D />
       <AddAtomPlane />
       <RotationController />
       {molecule && <MoleculeRenderer molecule={molecule} />}
