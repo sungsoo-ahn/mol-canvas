@@ -6,5 +6,6 @@ export type {
   Bond,
   BondStyle,
   RenderMode,
+  MaterialPreset,
   StylePreset,
 } from './molecule';

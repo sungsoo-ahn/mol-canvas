@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { AtomStyle, BondStyle, RenderMode, StylePreset } from '@/types';
+import type { AtomStyle, BondStyle, RenderMode, MaterialPreset, StylePreset } from '@/types';
 
 interface StyleState {
   elementStyles: Record<string, Partial<AtomStyle>>;
@@ -11,6 +11,14 @@ interface StyleState {
   selectedElement: string;
   showStylePanel: boolean;
 
+  // Material & effects
+  materialPreset: MaterialPreset;
+  outlineEnabled: boolean;
+  outlineColor: string;
+  outlineThickness: number;
+  aoEnabled: boolean;
+  aoIntensity: number;
+
   // Actions
   setElementStyle: (element: string, style: Partial<AtomStyle>) => void;
   setBondStyle: (style: Partial<BondStyle>) => void;
@@ -21,6 +29,12 @@ interface StyleState {
   setSelectedElement: (element: string) => void;
   setShowStylePanel: (show: boolean) => void;
   toggleStylePanel: () => void;
+  setMaterialPreset: (preset: MaterialPreset) => void;
+  setOutlineEnabled: (enabled: boolean) => void;
+  setOutlineColor: (color: string) => void;
+  setOutlineThickness: (thickness: number) => void;
+  setAoEnabled: (enabled: boolean) => void;
+  setAoIntensity: (intensity: number) => void;
   loadPreset: (preset: StylePreset) => void;
   savePreset: (name: string) => StylePreset;
   resetStyles: () => void;
@@ -39,6 +53,12 @@ const defaultState = {
   bondScale: 1.0,
   selectedElement: 'C',
   showStylePanel: false,
+  materialPreset: 'standard' as MaterialPreset,
+  outlineEnabled: false,
+  outlineColor: '#000000',
+  outlineThickness: 1.0,
+  aoEnabled: false,
+  aoIntensity: 1.0,
 };
 
 export const useStyleStore = create<StyleState>((set, get) => ({
@@ -68,6 +88,18 @@ export const useStyleStore = create<StyleState>((set, get) => ({
   setShowStylePanel: (show) => set({ showStylePanel: show }),
 
   toggleStylePanel: () => set((state) => ({ showStylePanel: !state.showStylePanel })),
+
+  setMaterialPreset: (preset) => set({ materialPreset: preset }),
+
+  setOutlineEnabled: (enabled) => set({ outlineEnabled: enabled }),
+
+  setOutlineColor: (color) => set({ outlineColor: color }),
+
+  setOutlineThickness: (thickness) => set({ outlineThickness: thickness }),
+
+  setAoEnabled: (enabled) => set({ aoEnabled: enabled }),
+
+  setAoIntensity: (intensity) => set({ aoIntensity: intensity }),
 
   loadPreset: (preset) => set({
     elementStyles: preset.elementStyles,

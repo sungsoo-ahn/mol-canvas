@@ -1,9 +1,11 @@
 import { memo, useMemo } from 'react';
+import { Outlines } from '@react-three/drei';
 import * as THREE from 'three';
 import type { Bond } from '@/types';
 import type { Vector3Tuple } from '@/core/geometry';
 import { calculateDistance, calculateMidpoint, calculateBondQuaternion } from '@/core/geometry';
 import { useStyleStore } from '@/stores/style';
+import { getMaterialConfig } from '@/core/materials';
 
 interface BondMeshProps {
   bond: Bond;
@@ -25,6 +27,12 @@ export const BondMesh = memo(function BondMesh({
 }: BondMeshProps) {
   const bondScale = useStyleStore((state) => state.bondScale);
   const renderMode = useStyleStore((state) => state.renderMode);
+  const materialPreset = useStyleStore((state) => state.materialPreset);
+  const outlineEnabled = useStyleStore((state) => state.outlineEnabled);
+  const outlineColor = useStyleStore((state) => state.outlineColor);
+  const outlineThickness = useStyleStore((state) => state.outlineThickness);
+
+  const materialConfig = getMaterialConfig(materialPreset);
 
   const baseBondRadius = renderMode === 'wireframe'
     ? 0.02
@@ -102,7 +110,15 @@ export const BondMesh = memo(function BondMesh({
       quaternion={quaternion}
     >
       <cylinderGeometry args={[bondRadius, bondRadius, len, 12]} />
-      <meshStandardMaterial color={color} metalness={0.1} roughness={0.5} />
+      <meshStandardMaterial
+        color={color}
+        metalness={materialConfig.metalness}
+        roughness={materialConfig.roughness}
+        flatShading={materialConfig.flatShading}
+      />
+      {outlineEnabled && (
+        <Outlines thickness={outlineThickness} color={outlineColor} />
+      )}
     </mesh>
   );
 

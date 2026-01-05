@@ -2,7 +2,7 @@ import { useStyleStore } from '@/stores/style';
 import { getElementData } from '@/core/elements';
 import { Slider } from '@/components/ui/Slider';
 import { ColorPicker } from '@/components/ui/ColorPicker';
-import type { RenderMode } from '@/types';
+import type { RenderMode, MaterialPreset } from '@/types';
 
 const COMMON_ELEMENTS = ['C', 'H', 'O', 'N', 'S', 'P', 'F', 'Cl', 'Br'];
 
@@ -13,17 +13,38 @@ const RENDER_MODES: { value: RenderMode; label: string }[] = [
   { value: 'wireframe', label: 'Wireframe' },
 ];
 
+const MATERIAL_PRESETS: { value: MaterialPreset; label: string }[] = [
+  { value: 'standard', label: 'Standard' },
+  { value: 'glossy', label: 'Glossy' },
+  { value: 'matte', label: 'Matte' },
+  { value: 'metallic', label: 'Metallic' },
+  { value: 'toon', label: 'Toon' },
+];
+
 export function StylePanel() {
   const atomScale = useStyleStore((state) => state.atomScale);
   const bondScale = useStyleStore((state) => state.bondScale);
   const backgroundColor = useStyleStore((state) => state.backgroundColor);
   const elementStyles = useStyleStore((state) => state.elementStyles);
   const renderMode = useStyleStore((state) => state.renderMode);
+  const materialPreset = useStyleStore((state) => state.materialPreset);
+  const outlineEnabled = useStyleStore((state) => state.outlineEnabled);
+  const outlineColor = useStyleStore((state) => state.outlineColor);
+  const outlineThickness = useStyleStore((state) => state.outlineThickness);
+  const aoEnabled = useStyleStore((state) => state.aoEnabled);
+  const aoIntensity = useStyleStore((state) => state.aoIntensity);
+
   const setAtomScale = useStyleStore((state) => state.setAtomScale);
   const setBondScale = useStyleStore((state) => state.setBondScale);
   const setBackgroundColor = useStyleStore((state) => state.setBackgroundColor);
   const setElementStyle = useStyleStore((state) => state.setElementStyle);
   const setRenderMode = useStyleStore((state) => state.setRenderMode);
+  const setMaterialPreset = useStyleStore((state) => state.setMaterialPreset);
+  const setOutlineEnabled = useStyleStore((state) => state.setOutlineEnabled);
+  const setOutlineColor = useStyleStore((state) => state.setOutlineColor);
+  const setOutlineThickness = useStyleStore((state) => state.setOutlineThickness);
+  const setAoEnabled = useStyleStore((state) => state.setAoEnabled);
+  const setAoIntensity = useStyleStore((state) => state.setAoIntensity);
   const resetStyles = useStyleStore((state) => state.resetStyles);
 
   const getElementColor = (element: string): string => {
@@ -62,6 +83,90 @@ export function StylePanel() {
                 {mode.label}
               </button>
             ))}
+          </div>
+        </section>
+
+        {/* Material Preset Section */}
+        <section>
+          <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
+            Material
+          </h3>
+          <div className="grid grid-cols-2 gap-2">
+            {MATERIAL_PRESETS.map((preset) => (
+              <button
+                key={preset.value}
+                onClick={() => setMaterialPreset(preset.value)}
+                className={`px-2 py-1.5 text-xs rounded transition-colors ${
+                  materialPreset === preset.value
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                }`}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* Effects Section */}
+        <section>
+          <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
+            Effects
+          </h3>
+
+          {/* Outlines */}
+          <div className="space-y-2 mb-4">
+            <label className="flex items-center gap-2 text-xs text-gray-300">
+              <input
+                type="checkbox"
+                checked={outlineEnabled}
+                onChange={(e) => setOutlineEnabled(e.target.checked)}
+                className="rounded bg-gray-700 border-gray-600"
+              />
+              Outlines
+            </label>
+            {outlineEnabled && (
+              <div className="pl-5 space-y-2">
+                <ColorPicker
+                  label="Color"
+                  value={outlineColor}
+                  onChange={setOutlineColor}
+                />
+                <Slider
+                  label="Thickness"
+                  value={outlineThickness}
+                  onChange={setOutlineThickness}
+                  min={0.5}
+                  max={20}
+                  step={0.5}
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Ambient Occlusion */}
+          <div className="space-y-2">
+            <label className="flex items-center gap-2 text-xs text-gray-300">
+              <input
+                type="checkbox"
+                checked={aoEnabled}
+                onChange={(e) => setAoEnabled(e.target.checked)}
+                className="rounded bg-gray-700 border-gray-600"
+              />
+              Ambient Occlusion
+            </label>
+            {aoEnabled && (
+              <div className="pl-5">
+                <Slider
+                  label="Intensity"
+                  value={aoIntensity}
+                  onChange={setAoIntensity}
+                  min={0.1}
+                  max={3.0}
+                  step={0.1}
+                />
+              </div>
+            )}
           </div>
         </section>
 

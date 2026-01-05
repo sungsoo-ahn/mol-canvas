@@ -5,6 +5,7 @@ import { useStyleStore } from '@/stores/style';
 import { MoleculeRenderer } from './MoleculeRenderer';
 import { AddAtomPlane } from './AddAtomPlane';
 import { RotationController } from './RotationController';
+import { PostEffects } from './PostEffects';
 
 export function Viewer() {
   const molecule = useMoleculeStore((state) => state.molecule);
@@ -31,6 +32,7 @@ export function Viewer() {
       <AddAtomPlane />
       <RotationController />
       {molecule && <MoleculeRenderer molecule={molecule} />}
+      <PostEffects />
     </Canvas>
   );
 }

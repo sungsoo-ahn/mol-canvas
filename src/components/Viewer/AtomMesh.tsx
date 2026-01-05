@@ -1,11 +1,13 @@
 import { memo, useRef, useCallback, useEffect } from 'react';
 import { ThreeEvent, useThree } from '@react-three/fiber';
+import { Outlines } from '@react-three/drei';
 import * as THREE from 'three';
 import type { Atom } from '@/types';
 import { useMoleculeStore } from '@/stores/molecule';
 import { useStyleStore } from '@/stores/style';
 import { useHistoryStore } from '@/stores/history';
 import { createMoveAtomsCommand } from '@/core/commands';
+import { getMaterialConfig } from '@/core/materials';
 
 interface AtomMeshProps {
   atom: Atom;
@@ -30,6 +32,12 @@ export const AtomMesh = memo(function AtomMesh({ atom }: AtomMeshProps) {
   const atomScale = useStyleStore((state) => state.atomScale);
   const renderMode = useStyleStore((state) => state.renderMode);
   const elementStyles = useStyleStore((state) => state.elementStyles);
+  const materialPreset = useStyleStore((state) => state.materialPreset);
+  const outlineEnabled = useStyleStore((state) => state.outlineEnabled);
+  const outlineColor = useStyleStore((state) => state.outlineColor);
+  const outlineThickness = useStyleStore((state) => state.outlineThickness);
+
+  const materialConfig = getMaterialConfig(materialPreset);
 
   const isSelected = useMoleculeStore((state) =>
     state.selectedAtomIds.has(atom.id)
@@ -261,10 +269,14 @@ export const AtomMesh = memo(function AtomMesh({ atom }: AtomMeshProps) {
       <sphereGeometry args={[radius, 32, 32]} />
       <meshStandardMaterial
         color={color}
-        metalness={0.1}
-        roughness={0.5}
+        metalness={materialConfig.metalness}
+        roughness={materialConfig.roughness}
+        flatShading={materialConfig.flatShading}
         emissive={isDraggingThis.current ? '#442222' : isHovered ? '#333333' : '#000000'}
       />
+      {outlineEnabled && (
+        <Outlines thickness={outlineThickness} color={outlineColor} />
+      )}
     </mesh>
   );
 });

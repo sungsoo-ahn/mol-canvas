@@ -42,6 +42,8 @@ export interface BondStyle {
 
 export type RenderMode = 'ball-and-stick' | 'stick' | 'space-filling' | 'wireframe';
 
+export type MaterialPreset = 'standard' | 'glossy' | 'matte' | 'metallic' | 'toon';
+
 export interface StylePreset {
   name: string;
   elementStyles: Record<string, Partial<AtomStyle>>;
