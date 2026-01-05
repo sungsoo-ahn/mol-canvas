@@ -2,6 +2,7 @@ import { memo, useMemo } from 'react';
 import type { Molecule, Atom } from '@/types';
 import { AtomMesh } from './AtomMesh';
 import { BondMesh } from './BondMesh';
+import { useStyleStore } from '@/stores/style';
 
 interface MoleculeRendererProps {
   molecule: Molecule;
@@ -11,6 +12,7 @@ export const MoleculeRenderer = memo(function MoleculeRenderer({
   molecule,
 }: MoleculeRendererProps) {
   const { atoms, bonds } = molecule;
+  const elementStyles = useStyleStore((state) => state.elementStyles);
 
   // Create a map for quick atom lookup by ID
   const atomMap = useMemo(() => {
@@ -20,6 +22,11 @@ export const MoleculeRenderer = memo(function MoleculeRenderer({
     }
     return map;
   }, [atoms]);
+
+  // Get the color for an atom, checking custom element styles first
+  const getAtomColor = (atom: Atom): string => {
+    return elementStyles[atom.element]?.color ?? atom.style.color;
+  };
 
   return (
     <group>
@@ -36,8 +43,8 @@ export const MoleculeRenderer = memo(function MoleculeRenderer({
             bond={bond}
             position1={atom1.position}
             position2={atom2.position}
-            color1={atom1.style.color}
-            color2={atom2.style.color}
+            color1={getAtomColor(atom1)}
+            color2={getAtomColor(atom2)}
           />
         );
       })}

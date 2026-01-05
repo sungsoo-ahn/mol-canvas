@@ -19,6 +19,13 @@ interface StyleState {
   aoEnabled: boolean;
   aoIntensity: number;
 
+  // Lighting
+  ambientIntensity: number;
+  directionalIntensity: number;
+  environmentPreset: 'none' | 'studio' | 'sunset' | 'dawn' | 'night' | 'warehouse' | 'forest' | 'apartment' | 'city';
+  environmentIntensity: number;
+  unlitMode: boolean;
+
   // Actions
   setElementStyle: (element: string, style: Partial<AtomStyle>) => void;
   setBondStyle: (style: Partial<BondStyle>) => void;
@@ -35,6 +42,11 @@ interface StyleState {
   setOutlineThickness: (thickness: number) => void;
   setAoEnabled: (enabled: boolean) => void;
   setAoIntensity: (intensity: number) => void;
+  setAmbientIntensity: (intensity: number) => void;
+  setDirectionalIntensity: (intensity: number) => void;
+  setEnvironmentPreset: (preset: 'none' | 'studio' | 'sunset' | 'dawn' | 'night' | 'warehouse' | 'forest' | 'apartment' | 'city') => void;
+  setEnvironmentIntensity: (intensity: number) => void;
+  setUnlitMode: (enabled: boolean) => void;
   loadPreset: (preset: StylePreset) => void;
   savePreset: (name: string) => StylePreset;
   resetStyles: () => void;
@@ -59,6 +71,11 @@ const defaultState = {
   outlineThickness: 1.0,
   aoEnabled: false,
   aoIntensity: 1.0,
+  ambientIntensity: 0.6,
+  directionalIntensity: 0.8,
+  environmentPreset: 'none' as const,
+  environmentIntensity: 1.0,
+  unlitMode: false,
 };
 
 export const useStyleStore = create<StyleState>((set, get) => ({
@@ -100,6 +117,16 @@ export const useStyleStore = create<StyleState>((set, get) => ({
   setAoEnabled: (enabled) => set({ aoEnabled: enabled }),
 
   setAoIntensity: (intensity) => set({ aoIntensity: intensity }),
+
+  setAmbientIntensity: (intensity) => set({ ambientIntensity: intensity }),
+
+  setDirectionalIntensity: (intensity) => set({ directionalIntensity: intensity }),
+
+  setEnvironmentPreset: (preset) => set({ environmentPreset: preset }),
+
+  setEnvironmentIntensity: (intensity) => set({ environmentIntensity: intensity }),
+
+  setUnlitMode: (enabled) => set({ unlitMode: enabled }),
 
   loadPreset: (preset) => set({
     elementStyles: preset.elementStyles,

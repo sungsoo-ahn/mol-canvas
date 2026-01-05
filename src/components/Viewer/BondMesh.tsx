@@ -31,6 +31,7 @@ export const BondMesh = memo(function BondMesh({
   const outlineEnabled = useStyleStore((state) => state.outlineEnabled);
   const outlineColor = useStyleStore((state) => state.outlineColor);
   const outlineThickness = useStyleStore((state) => state.outlineThickness);
+  const unlitMode = useStyleStore((state) => state.unlitMode);
 
   const materialConfig = getMaterialConfig(materialPreset);
 
@@ -110,12 +111,16 @@ export const BondMesh = memo(function BondMesh({
       quaternion={quaternion}
     >
       <cylinderGeometry args={[bondRadius, bondRadius, len, 12]} />
-      <meshStandardMaterial
-        color={color}
-        metalness={materialConfig.metalness}
-        roughness={materialConfig.roughness}
-        flatShading={materialConfig.flatShading}
-      />
+      {unlitMode ? (
+        <meshBasicMaterial color={color} />
+      ) : (
+        <meshStandardMaterial
+          color={color}
+          metalness={materialConfig.metalness}
+          roughness={materialConfig.roughness}
+          flatShading={materialConfig.flatShading}
+        />
+      )}
       {outlineEnabled && (
         <Outlines thickness={outlineThickness} color={outlineColor} />
       )}

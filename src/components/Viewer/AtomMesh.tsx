@@ -36,6 +36,7 @@ export const AtomMesh = memo(function AtomMesh({ atom }: AtomMeshProps) {
   const outlineEnabled = useStyleStore((state) => state.outlineEnabled);
   const outlineColor = useStyleStore((state) => state.outlineColor);
   const outlineThickness = useStyleStore((state) => state.outlineThickness);
+  const unlitMode = useStyleStore((state) => state.unlitMode);
 
   const materialConfig = getMaterialConfig(materialPreset);
 
@@ -48,6 +49,7 @@ export const AtomMesh = memo(function AtomMesh({ atom }: AtomMeshProps) {
   const isDragging = useMoleculeStore((state) => state.isDragging);
   const isRotationMode = useMoleculeStore((state) => state.isRotationMode);
   const selectAtom = useMoleculeStore((state) => state.selectAtom);
+  const deselectAtom = useMoleculeStore((state) => state.deselectAtom);
   const setHoveredAtom = useMoleculeStore((state) => state.setHoveredAtom);
   const setIsDragging = useMoleculeStore((state) => state.setIsDragging);
   const moveAtom = useMoleculeStore((state) => state.moveAtom);
@@ -179,8 +181,12 @@ export const AtomMesh = memo(function AtomMesh({ atom }: AtomMeshProps) {
       const selectedIds = store.selectedAtomIds;
       const molecule = store.molecule;
 
-      // Select on click if not already selected
-      if (!isSelected) {
+      // Toggle selection on click
+      if (isSelected) {
+        // If shift is held, just remove this atom from selection
+        // If no shift, deselect this atom
+        deselectAtom(atom.id);
+      } else {
         selectAtom(atom.id, e.shiftKey);
       }
 
@@ -239,7 +245,7 @@ export const AtomMesh = memo(function AtomMesh({ atom }: AtomMeshProps) {
       window.addEventListener('mousemove', handleMouseMove);
       window.addEventListener('mouseup', handleMouseUp);
     },
-    [atom.id, atom.position, camera, getNDC, isSelected, isRotationMode, selectAtom, setIsDragging, handleMouseMove, handleMouseUp]
+    [atom.id, atom.position, camera, getNDC, isSelected, isRotationMode, selectAtom, deselectAtom, setIsDragging, handleMouseMove, handleMouseUp]
   );
 
   const handlePointerOver = useCallback(
@@ -267,13 +273,17 @@ export const AtomMesh = memo(function AtomMesh({ atom }: AtomMeshProps) {
       onPointerOut={handlePointerOut}
     >
       <sphereGeometry args={[radius, 32, 32]} />
-      <meshStandardMaterial
-        color={color}
-        metalness={materialConfig.metalness}
-        roughness={materialConfig.roughness}
-        flatShading={materialConfig.flatShading}
-        emissive={isDraggingThis.current ? '#442222' : isHovered ? '#333333' : '#000000'}
-      />
+      {unlitMode ? (
+        <meshBasicMaterial color={color} />
+      ) : (
+        <meshStandardMaterial
+          color={color}
+          metalness={materialConfig.metalness}
+          roughness={materialConfig.roughness}
+          flatShading={materialConfig.flatShading}
+          emissive={isDraggingThis.current ? '#442222' : isHovered ? '#333333' : '#000000'}
+        />
+      )}
       {outlineEnabled && (
         <Outlines thickness={outlineThickness} color={outlineColor} />
       )}

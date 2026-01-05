@@ -21,6 +21,20 @@ const MATERIAL_PRESETS: { value: MaterialPreset; label: string }[] = [
   { value: 'toon', label: 'Toon' },
 ];
 
+type EnvironmentPresetValue = 'none' | 'studio' | 'sunset' | 'dawn' | 'night' | 'warehouse' | 'forest' | 'apartment' | 'city';
+
+const ENVIRONMENT_PRESETS: { value: EnvironmentPresetValue; label: string }[] = [
+  { value: 'none', label: 'None' },
+  { value: 'studio', label: 'Studio' },
+  { value: 'sunset', label: 'Sunset' },
+  { value: 'dawn', label: 'Dawn' },
+  { value: 'night', label: 'Night' },
+  { value: 'warehouse', label: 'Warehouse' },
+  { value: 'forest', label: 'Forest' },
+  { value: 'apartment', label: 'Apartment' },
+  { value: 'city', label: 'City' },
+];
+
 export function StylePanel() {
   const atomScale = useStyleStore((state) => state.atomScale);
   const bondScale = useStyleStore((state) => state.bondScale);
@@ -33,6 +47,11 @@ export function StylePanel() {
   const outlineThickness = useStyleStore((state) => state.outlineThickness);
   const aoEnabled = useStyleStore((state) => state.aoEnabled);
   const aoIntensity = useStyleStore((state) => state.aoIntensity);
+  const ambientIntensity = useStyleStore((state) => state.ambientIntensity);
+  const directionalIntensity = useStyleStore((state) => state.directionalIntensity);
+  const environmentPreset = useStyleStore((state) => state.environmentPreset);
+  const environmentIntensity = useStyleStore((state) => state.environmentIntensity);
+  const unlitMode = useStyleStore((state) => state.unlitMode);
 
   const setAtomScale = useStyleStore((state) => state.setAtomScale);
   const setBondScale = useStyleStore((state) => state.setBondScale);
@@ -45,6 +64,11 @@ export function StylePanel() {
   const setOutlineThickness = useStyleStore((state) => state.setOutlineThickness);
   const setAoEnabled = useStyleStore((state) => state.setAoEnabled);
   const setAoIntensity = useStyleStore((state) => state.setAoIntensity);
+  const setAmbientIntensity = useStyleStore((state) => state.setAmbientIntensity);
+  const setDirectionalIntensity = useStyleStore((state) => state.setDirectionalIntensity);
+  const setEnvironmentPreset = useStyleStore((state) => state.setEnvironmentPreset);
+  const setEnvironmentIntensity = useStyleStore((state) => state.setEnvironmentIntensity);
+  const setUnlitMode = useStyleStore((state) => state.setUnlitMode);
   const resetStyles = useStyleStore((state) => state.resetStyles);
 
   const getElementColor = (element: string): string => {
@@ -168,6 +192,78 @@ export function StylePanel() {
               </div>
             )}
           </div>
+        </section>
+
+        {/* Lighting Section */}
+        <section>
+          <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
+            Lighting
+          </h3>
+
+          {/* Unlit Mode Toggle */}
+          <label className="flex items-center gap-2 text-xs text-gray-300 mb-3">
+            <input
+              type="checkbox"
+              checked={unlitMode}
+              onChange={(e) => setUnlitMode(e.target.checked)}
+              className="rounded bg-gray-700 border-gray-600"
+            />
+            Unlit Mode (no shading)
+          </label>
+
+          {!unlitMode && (
+            <>
+              <Slider
+                label="Ambient Light"
+                value={ambientIntensity}
+                onChange={setAmbientIntensity}
+                min={0}
+                max={2.0}
+                step={0.1}
+              />
+              <Slider
+                label="Directional Light"
+                value={directionalIntensity}
+                onChange={setDirectionalIntensity}
+                min={0}
+                max={2.0}
+                step={0.1}
+              />
+            </>
+          )}
+
+          {!unlitMode && (
+            <div className="mt-4">
+              <h4 className="text-xs text-gray-500 mb-2">Environment Map</h4>
+              <div className="grid grid-cols-3 gap-1">
+                {ENVIRONMENT_PRESETS.map((preset) => (
+                  <button
+                    key={preset.value}
+                    onClick={() => setEnvironmentPreset(preset.value)}
+                    className={`px-2 py-1 text-xs rounded transition-colors ${
+                      environmentPreset === preset.value
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+              {environmentPreset !== 'none' && (
+                <div className="mt-2">
+                  <Slider
+                    label="Environment Intensity"
+                    value={environmentIntensity}
+                    onChange={setEnvironmentIntensity}
+                    min={0}
+                    max={3.0}
+                    step={0.1}
+                  />
+                </div>
+              )}
+            </div>
+          )}
         </section>
 
         {/* Sizing Section */}
