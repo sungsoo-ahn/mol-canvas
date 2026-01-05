@@ -9,6 +9,7 @@ interface StyleState {
   atomScale: number;
   bondScale: number;
   selectedElement: string;
+  showStylePanel: boolean;
 
   // Actions
   setElementStyle: (element: string, style: Partial<AtomStyle>) => void;
@@ -18,6 +19,8 @@ interface StyleState {
   setAtomScale: (scale: number) => void;
   setBondScale: (scale: number) => void;
   setSelectedElement: (element: string) => void;
+  setShowStylePanel: (show: boolean) => void;
+  toggleStylePanel: () => void;
   loadPreset: (preset: StylePreset) => void;
   savePreset: (name: string) => StylePreset;
   resetStyles: () => void;
@@ -35,6 +38,7 @@ const defaultState = {
   atomScale: 0.4,
   bondScale: 1.0,
   selectedElement: 'C',
+  showStylePanel: false,
 };
 
 export const useStyleStore = create<StyleState>((set, get) => ({
@@ -60,6 +64,10 @@ export const useStyleStore = create<StyleState>((set, get) => ({
   setBondScale: (scale) => set({ bondScale: scale }),
 
   setSelectedElement: (element) => set({ selectedElement: element }),
+
+  setShowStylePanel: (show) => set({ showStylePanel: show }),
+
+  toggleStylePanel: () => set((state) => ({ showStylePanel: !state.showStylePanel })),
 
   loadPreset: (preset) => set({
     elementStyles: preset.elementStyles,

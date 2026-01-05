@@ -23,6 +23,8 @@ export function Viewer() {
         enableRotate={!isDragging}
         minDistance={5}
         maxDistance={200}
+        enableDamping={false}
+        rotateSpeed={1.5}
       />
       <AddAtomPlane />
       {molecule && <MoleculeRenderer molecule={molecule} />}

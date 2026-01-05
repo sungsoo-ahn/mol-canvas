@@ -3,7 +3,9 @@ import { Viewer } from '@/components/Viewer/Viewer';
 import { FileDropZone, FileManager } from '@/components/FileManager';
 import { ElementPicker } from '@/components/ui/ElementPicker';
 import { ChatPanel } from '@/components/Chat';
+import { StylePanel } from '@/components/StylePanel';
 import { useMoleculeStore } from '@/stores/molecule';
+import { useStyleStore } from '@/stores/style';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 
 function MoleculeInfo() {
@@ -30,6 +32,8 @@ function MoleculeInfo() {
 export function App() {
   useKeyboardShortcuts();
   const [showChat, setShowChat] = useState(true);
+  const showStylePanel = useStyleStore((state) => state.showStylePanel);
+  const toggleStylePanel = useStyleStore((state) => state.toggleStylePanel);
 
   return (
     <div className="h-screen w-screen bg-gray-900 flex flex-col">
@@ -45,6 +49,16 @@ export function App() {
         <div className="flex items-center gap-4">
           <MoleculeInfo />
           <button
+            onClick={toggleStylePanel}
+            className={`px-3 py-1.5 text-sm rounded transition-colors ${
+              showStylePanel
+                ? 'bg-blue-600 text-white'
+                : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+            }`}
+          >
+            Style
+          </button>
+          <button
             onClick={() => setShowChat(!showChat)}
             className={`px-3 py-1.5 text-sm rounded transition-colors ${
               showChat
@@ -59,6 +73,9 @@ export function App() {
 
       {/* Main content area */}
       <div className="flex-1 flex overflow-hidden">
+        {/* Style sidebar */}
+        {showStylePanel && <StylePanel />}
+
         {/* Viewer area */}
         <div className="flex-1 relative">
           <Viewer />

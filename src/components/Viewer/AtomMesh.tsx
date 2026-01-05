@@ -29,6 +29,7 @@ export const AtomMesh = memo(function AtomMesh({ atom }: AtomMeshProps) {
 
   const atomScale = useStyleStore((state) => state.atomScale);
   const renderMode = useStyleStore((state) => state.renderMode);
+  const elementStyles = useStyleStore((state) => state.elementStyles);
 
   const isSelected = useMoleculeStore((state) =>
     state.selectedAtomIds.has(atom.id)
@@ -51,13 +52,15 @@ export const AtomMesh = memo(function AtomMesh({ atom }: AtomMeshProps) {
         : atom.style.radius * atomScale;
 
   // Determine color (selection/hover/dragging override)
+  // Check for custom element color in style store, otherwise use atom's default
+  const baseColor = elementStyles[atom.element]?.color ?? atom.style.color;
   const color = isDraggingThis.current
     ? '#FF6B6B'
     : isSelected
       ? '#FFD700'
       : isHovered
         ? '#87CEEB'
-        : atom.style.color;
+        : baseColor;
 
   // Convert mouse event to normalized device coordinates
   const getNDC = useCallback((clientX: number, clientY: number) => {

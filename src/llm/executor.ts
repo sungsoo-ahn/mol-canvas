@@ -1,5 +1,6 @@
 import { useMoleculeStore } from '@/stores/molecule';
 import { useHistoryStore } from '@/stores/history';
+import { useStyleStore } from '@/stores/style';
 import {
   createAddAtomCommand,
   createDeleteAtomsCommand,
@@ -286,6 +287,65 @@ export function executeTool(toolName: string, input: ToolInput): ToolResult {
             distance: Math.round(distance * 1000) / 1000,
             unit: 'Angstroms',
           },
+        };
+      }
+
+      // Style control tools
+      case 'show_style_panel': {
+        const show = input.show as boolean;
+        useStyleStore.getState().setShowStylePanel(show);
+        return {
+          success: true,
+          result: { message: show ? 'Style panel is now visible' : 'Style panel is now hidden' },
+        };
+      }
+
+      case 'set_atom_scale': {
+        const scale = input.scale as number;
+        if (scale < 0.1 || scale > 2.0) {
+          return { success: false, error: 'Atom scale must be between 0.1 and 2.0' };
+        }
+        useStyleStore.getState().setAtomScale(scale);
+        return {
+          success: true,
+          result: { message: `Atom scale set to ${scale}` },
+        };
+      }
+
+      case 'set_bond_scale': {
+        const scale = input.scale as number;
+        if (scale < 0.1 || scale > 3.0) {
+          return { success: false, error: 'Bond scale must be between 0.1 and 3.0' };
+        }
+        useStyleStore.getState().setBondScale(scale);
+        return {
+          success: true,
+          result: { message: `Bond scale set to ${scale}` },
+        };
+      }
+
+      case 'set_background_color': {
+        const color = input.color as string;
+        if (!color.match(/^#[0-9A-Fa-f]{6}$/)) {
+          return { success: false, error: 'Invalid hex color format. Use #RRGGBB format.' };
+        }
+        useStyleStore.getState().setBackgroundColor(color);
+        return {
+          success: true,
+          result: { message: `Background color set to ${color}` },
+        };
+      }
+
+      case 'set_element_color': {
+        const element = input.element as string;
+        const color = input.color as string;
+        if (!color.match(/^#[0-9A-Fa-f]{6}$/)) {
+          return { success: false, error: 'Invalid hex color format. Use #RRGGBB format.' };
+        }
+        useStyleStore.getState().setElementStyle(element, { color });
+        return {
+          success: true,
+          result: { message: `Color for ${element} atoms set to ${color}` },
         };
       }
 

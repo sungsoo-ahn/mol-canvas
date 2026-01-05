@@ -174,4 +174,79 @@ export const moleculeTools: Tool[] = [
       required: ['atom1_id', 'atom2_id'],
     },
   },
+  // Style control tools
+  {
+    name: 'show_style_panel',
+    description: 'Show or hide the style panel for adjusting atom sizes, bond widths, and colors',
+    input_schema: {
+      type: 'object' as const,
+      properties: {
+        show: {
+          type: 'boolean',
+          description: 'True to show the panel, false to hide it',
+        },
+      },
+      required: ['show'],
+    },
+  },
+  {
+    name: 'set_atom_scale',
+    description: 'Set the scale/size of all atoms in the viewer',
+    input_schema: {
+      type: 'object' as const,
+      properties: {
+        scale: {
+          type: 'number',
+          description: 'Atom scale factor (0.1 to 2.0). Default is 0.4.',
+        },
+      },
+      required: ['scale'],
+    },
+  },
+  {
+    name: 'set_bond_scale',
+    description: 'Set the width/thickness of all bonds in the viewer',
+    input_schema: {
+      type: 'object' as const,
+      properties: {
+        scale: {
+          type: 'number',
+          description: 'Bond scale factor (0.1 to 3.0). Default is 1.0.',
+        },
+      },
+      required: ['scale'],
+    },
+  },
+  {
+    name: 'set_background_color',
+    description: 'Set the background color of the 3D viewer',
+    input_schema: {
+      type: 'object' as const,
+      properties: {
+        color: {
+          type: 'string',
+          description: 'Hex color code (e.g., "#1a1a2e" for dark blue, "#ffffff" for white)',
+        },
+      },
+      required: ['color'],
+    },
+  },
+  {
+    name: 'set_element_color',
+    description: 'Set the display color for a specific element type',
+    input_schema: {
+      type: 'object' as const,
+      properties: {
+        element: {
+          type: 'string',
+          description: 'Element symbol (e.g., "C", "O", "N")',
+        },
+        color: {
+          type: 'string',
+          description: 'Hex color code (e.g., "#909090" for gray)',
+        },
+      },
+      required: ['element', 'color'],
+    },
+  },
 ];
