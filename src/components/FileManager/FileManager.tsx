@@ -65,7 +65,7 @@ export function FileManager() {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".xyz,.pdb"
+        accept=".xyz,.pdb,.cif"
         onChange={handleFileChange}
         className="hidden"
       />

@@ -200,3 +200,40 @@ export function createRotateAtomsCommand(
     description: `Rotate ${atomIds.length} atom(s)`,
   };
 }
+
+/**
+ * Create a command to apply supercell transformation
+ */
+export function createSupercellCommand(
+  na: number,
+  nb: number,
+  nc: number
+): Command {
+  const store = useMoleculeStore.getState();
+  const originalMolecule = store.molecule;
+
+  if (!originalMolecule) {
+    throw new Error('No molecule loaded');
+  }
+
+  // Deep copy the original molecule for undo
+  const savedMolecule = {
+    ...originalMolecule,
+    atoms: originalMolecule.atoms.map(a => ({ ...a, style: { ...a.style } })),
+    bonds: originalMolecule.bonds.map(b => ({ ...b, style: { ...b.style } })),
+    metadata: { ...originalMolecule.metadata },
+  };
+
+  return {
+    execute: () => {
+      useMoleculeStore.getState().applySupercell(na, nb, nc);
+    },
+    undo: () => {
+      useMoleculeStore.setState({
+        molecule: savedMolecule,
+        selectedAtomIds: new Set(),
+      });
+    },
+    description: `Create ${na}×${nb}×${nc} supercell`,
+  };
+}

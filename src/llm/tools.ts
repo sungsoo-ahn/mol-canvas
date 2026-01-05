@@ -249,4 +249,175 @@ export const moleculeTools: Tool[] = [
       required: ['element', 'color'],
     },
   },
+  {
+    name: 'get_style_info',
+    description: 'Get current rendering style settings including render mode, material, lighting, and effects',
+    input_schema: {
+      type: 'object' as const,
+      properties: {},
+      required: [],
+    },
+  },
+  {
+    name: 'set_render_mode',
+    description: 'Set the molecular rendering mode/style',
+    input_schema: {
+      type: 'object' as const,
+      properties: {
+        mode: {
+          type: 'string',
+          enum: ['ball-and-stick', 'stick', 'space-filling', 'wireframe'],
+          description: 'Rendering mode: "ball-and-stick" (default, shows both atoms and bonds), "stick" (thin cylinders), "space-filling" (van der Waals spheres), or "wireframe" (thin lines)',
+        },
+      },
+      required: ['mode'],
+    },
+  },
+  {
+    name: 'set_material_preset',
+    description: 'Set the material appearance preset for atoms and bonds',
+    input_schema: {
+      type: 'object' as const,
+      properties: {
+        preset: {
+          type: 'string',
+          enum: ['standard', 'glossy', 'matte', 'metallic', 'toon'],
+          description: 'Material preset: "standard" (default balanced look), "glossy" (shiny plastic), "matte" (flat, no reflections), "metallic" (chrome-like), or "toon" (cartoon/cel-shaded)',
+        },
+      },
+      required: ['preset'],
+    },
+  },
+  {
+    name: 'set_outline',
+    description: 'Configure outline/edge effect around atoms and bonds',
+    input_schema: {
+      type: 'object' as const,
+      properties: {
+        enabled: {
+          type: 'boolean',
+          description: 'Enable or disable outlines',
+        },
+        color: {
+          type: 'string',
+          description: 'Outline color as hex code (e.g., "#000000" for black)',
+        },
+        thickness: {
+          type: 'number',
+          description: 'Outline thickness (0.5 to 20). Default is 1.0.',
+        },
+      },
+      required: ['enabled'],
+    },
+  },
+  {
+    name: 'set_ambient_occlusion',
+    description: 'Configure ambient occlusion (soft shadows) effect for better depth perception',
+    input_schema: {
+      type: 'object' as const,
+      properties: {
+        enabled: {
+          type: 'boolean',
+          description: 'Enable or disable ambient occlusion',
+        },
+        intensity: {
+          type: 'number',
+          description: 'AO intensity (0.1 to 3.0). Default is 1.0.',
+        },
+      },
+      required: ['enabled'],
+    },
+  },
+  {
+    name: 'set_lighting',
+    description: 'Configure scene lighting intensity',
+    input_schema: {
+      type: 'object' as const,
+      properties: {
+        ambient_intensity: {
+          type: 'number',
+          description: 'Ambient light intensity (0 to 2.0). Default is 0.6. Higher values brighten shadows.',
+        },
+        directional_intensity: {
+          type: 'number',
+          description: 'Directional light intensity (0 to 2.0). Default is 0.8. Controls main light brightness.',
+        },
+      },
+      required: [],
+    },
+  },
+  {
+    name: 'set_environment_map',
+    description: 'Set environment map for realistic reflections on metallic/glossy materials',
+    input_schema: {
+      type: 'object' as const,
+      properties: {
+        preset: {
+          type: 'string',
+          enum: ['none', 'studio', 'sunset', 'dawn', 'night', 'warehouse', 'forest', 'apartment', 'city'],
+          description: 'Environment preset. "none" disables reflections, others provide different HDRI environments.',
+        },
+        intensity: {
+          type: 'number',
+          description: 'Environment map intensity (0 to 3.0). Default is 1.0.',
+        },
+      },
+      required: ['preset'],
+    },
+  },
+  {
+    name: 'set_unlit_mode',
+    description: 'Enable or disable unlit mode (flat colors without any shading or lighting effects)',
+    input_schema: {
+      type: 'object' as const,
+      properties: {
+        enabled: {
+          type: 'boolean',
+          description: 'True for flat unlit rendering, false for normal lit rendering',
+        },
+      },
+      required: ['enabled'],
+    },
+  },
+  {
+    name: 'rotate_selected_atoms',
+    description: 'Rotate the currently selected atoms around their centroid',
+    input_schema: {
+      type: 'object' as const,
+      properties: {
+        axis: {
+          type: 'string',
+          enum: ['x', 'y', 'z'],
+          description: 'Rotation axis: "x", "y", or "z"',
+        },
+        angle: {
+          type: 'number',
+          description: 'Rotation angle in degrees',
+        },
+      },
+      required: ['axis', 'angle'],
+    },
+  },
+  {
+    name: 'create_supercell',
+    description: 'Create a supercell by replicating the crystal structure along lattice vectors. Only works for CIF files that have unit cell parameters.',
+    input_schema: {
+      type: 'object' as const,
+      properties: {
+        na: {
+          type: 'number',
+          description: 'Number of unit cells along the a axis (1-10)',
+        },
+        nb: {
+          type: 'number',
+          description: 'Number of unit cells along the b axis (1-10)',
+        },
+        nc: {
+          type: 'number',
+          description: 'Number of unit cells along the c axis (1-10)',
+        },
+      },
+      required: ['na', 'nb', 'nc'],
+    },
+  },
 ];

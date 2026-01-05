@@ -123,13 +123,13 @@ export function FileDropZone() {
             <p className="text-gray-400 mb-4">
               {isDragging
                 ? 'Release to load molecule'
-                : 'Drag and drop a molecule file (XYZ, PDB) or click to browse'}
+                : 'Drag and drop a molecule file (XYZ, PDB, CIF) or click to browse'}
             </p>
 
             <label className="inline-block cursor-pointer">
               <input
                 type="file"
-                accept=".xyz,.pdb"
+                accept=".xyz,.pdb,.cif"
                 onChange={handleFileInput}
                 className="hidden"
               />
@@ -143,7 +143,7 @@ export function FileDropZone() {
             )}
 
             <p className="mt-4 text-gray-500 text-xs">
-              Supported formats: XYZ, PDB
+              Supported formats: XYZ, PDB, CIF
             </p>
           </div>
         </div>

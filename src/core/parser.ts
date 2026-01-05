@@ -14,6 +14,8 @@ export function parseFile(filename: string, content: string): Molecule {
       return parseXYZ(content);
     case 'pdb':
       return parsePDB(content);
+    case 'cif':
+      return parseCIF(content);
     default:
       throw new Error(`Unsupported file format: ${ext}`);
   }
@@ -134,6 +136,141 @@ export function parsePDB(content: string): Molecule {
 }
 
 /**
+ * Parse CIF (Crystallographic Information File) format.
+ * Handles fractional coordinates and unit cell conversion.
+ */
+export function parseCIF(content: string): Molecule {
+  const lines = content.split('\n');
+
+  // Parse unit cell parameters
+  let a = 1, b = 1, c = 1;
+  let alpha = 90, beta = 90, gamma = 90;
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('_cell_length_a')) {
+      a = parseFloat(trimmed.split(/\s+/)[1] || '1');
+    } else if (trimmed.startsWith('_cell_length_b')) {
+      b = parseFloat(trimmed.split(/\s+/)[1] || '1');
+    } else if (trimmed.startsWith('_cell_length_c')) {
+      c = parseFloat(trimmed.split(/\s+/)[1] || '1');
+    } else if (trimmed.startsWith('_cell_angle_alpha')) {
+      alpha = parseFloat(trimmed.split(/\s+/)[1] || '90');
+    } else if (trimmed.startsWith('_cell_angle_beta')) {
+      beta = parseFloat(trimmed.split(/\s+/)[1] || '90');
+    } else if (trimmed.startsWith('_cell_angle_gamma')) {
+      gamma = parseFloat(trimmed.split(/\s+/)[1] || '90');
+    }
+  }
+
+  // Build transformation matrix from fractional to Cartesian coordinates
+  const toRadians = (deg: number) => deg * Math.PI / 180;
+  const cosAlpha = Math.cos(toRadians(alpha));
+  const cosBeta = Math.cos(toRadians(beta));
+  const cosGamma = Math.cos(toRadians(gamma));
+  const sinGamma = Math.sin(toRadians(gamma));
+
+  // Transformation matrix components
+  const v = Math.sqrt(1 - cosAlpha * cosAlpha - cosBeta * cosBeta - cosGamma * cosGamma + 2 * cosAlpha * cosBeta * cosGamma);
+
+  // Find atom loop columns
+  let inAtomLoop = false;
+  let columnOrder: string[] = [];
+  const atomData: { element: string; fract: [number, number, number] }[] = [];
+
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i]?.trim() || '';
+
+    // Detect start of atom_site loop
+    if (line === 'loop_') {
+      // Check if next lines contain atom_site columns
+      const nextLines: string[] = [];
+      let j = i + 1;
+      while (j < lines.length && (lines[j]?.trim().startsWith('_atom_site') || lines[j]?.trim() === '')) {
+        if (lines[j]?.trim().startsWith('_atom_site')) {
+          nextLines.push(lines[j]?.trim() || '');
+        }
+        j++;
+      }
+
+      if (nextLines.some(l => l.includes('_atom_site_fract'))) {
+        inAtomLoop = true;
+        columnOrder = nextLines.map(l => l.replace('_atom_site_', ''));
+        i = j;
+        continue;
+      }
+    }
+
+    // Parse atom data rows
+    if (inAtomLoop) {
+      // Check if we've left the loop (new section or empty line followed by non-data)
+      if (line === '' || line.startsWith('_') || line === 'loop_') {
+        inAtomLoop = false;
+        i++;
+        continue;
+      }
+
+      const parts = line.split(/\s+/);
+      if (parts.length >= columnOrder.length) {
+        const getValue = (colName: string): string => {
+          const idx = columnOrder.indexOf(colName);
+          return idx >= 0 ? (parts[idx] || '') : '';
+        };
+
+        const element = getValue('type_symbol') || getValue('label')?.replace(/\d+/g, '') || 'X';
+        const fractX = parseFloat(getValue('fract_x') || '0');
+        const fractY = parseFloat(getValue('fract_y') || '0');
+        const fractZ = parseFloat(getValue('fract_z') || '0');
+
+        if (!isNaN(fractX) && !isNaN(fractY) && !isNaN(fractZ)) {
+          atomData.push({
+            element: element.charAt(0).toUpperCase() + element.slice(1).toLowerCase(),
+            fract: [fractX, fractY, fractZ],
+          });
+        }
+      }
+    }
+
+    i++;
+  }
+
+  // Convert fractional to Cartesian coordinates
+  const atoms = atomData.map(atom => {
+    const [fx, fy, fz] = atom.fract;
+
+    // Standard crystallographic transformation
+    const x = a * fx + b * cosGamma * fy + c * cosBeta * fz;
+    const y = b * sinGamma * fy + c * (cosAlpha - cosBeta * cosGamma) / sinGamma * fz;
+    const z = c * v / sinGamma * fz;
+
+    return createAtom(atom.element, [x, y, z]);
+  });
+
+  if (atoms.length === 0) {
+    throw new Error('No atoms found in CIF file');
+  }
+
+  const bonds = inferBondsFromDistances(atoms);
+
+  const molecule = createMolecule(atoms, bonds, { format: 'cif', cellParams: { a, b, c, alpha, beta, gamma } });
+  return centerMolecule(molecule);
+}
+
+/**
+ * Check if content looks like CIF format.
+ */
+export function isCIFFormat(content: string): boolean {
+  const lines = content.trim().split('\n');
+  for (const line of lines) {
+    if (line.startsWith('data_') || line.includes('_cell_length') || line.includes('_atom_site')) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
  * Extract element symbol from PDB atom name.
  * Atom names like "CA", "CB", "N", "O" etc.
  */
@@ -200,6 +337,9 @@ export function isPDBFormat(content: string): boolean {
 export function parseAuto(content: string): Molecule {
   if (isPDBFormat(content)) {
     return parsePDB(content);
+  }
+  if (isCIFFormat(content)) {
+    return parseCIF(content);
   }
   if (isXYZFormat(content)) {
     return parseXYZ(content);

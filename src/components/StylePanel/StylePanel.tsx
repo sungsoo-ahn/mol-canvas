@@ -1,7 +1,11 @@
+import { useState } from 'react';
 import { useStyleStore } from '@/stores/style';
+import { useMoleculeStore } from '@/stores/molecule';
+import { useHistoryStore } from '@/stores/history';
 import { getElementData } from '@/core/elements';
 import { Slider } from '@/components/ui/Slider';
 import { ColorPicker } from '@/components/ui/ColorPicker';
+import { createSupercellCommand } from '@/core/commands';
 import type { RenderMode, MaterialPreset } from '@/types';
 
 const COMMON_ELEMENTS = ['C', 'H', 'O', 'N', 'S', 'P', 'F', 'Cl', 'Br'];
@@ -52,6 +56,18 @@ export function StylePanel() {
   const environmentPreset = useStyleStore((state) => state.environmentPreset);
   const environmentIntensity = useStyleStore((state) => state.environmentIntensity);
   const unlitMode = useStyleStore((state) => state.unlitMode);
+
+  const isCrystalStructure = useMoleculeStore((state) => state.isCrystalStructure);
+  const executeCommand = useHistoryStore((state) => state.execute);
+
+  const [supercellA, setSupercellA] = useState(1);
+  const [supercellB, setSupercellB] = useState(1);
+  const [supercellC, setSupercellC] = useState(1);
+
+  const handleApplySupercell = () => {
+    const command = createSupercellCommand(supercellA, supercellB, supercellC);
+    executeCommand(command);
+  };
 
   const setAtomScale = useStyleStore((state) => state.setAtomScale);
   const setBondScale = useStyleStore((state) => state.setBondScale);
@@ -314,6 +330,62 @@ export function StylePanel() {
             </div>
           </div>
         </section>
+
+        {/* Crystal Section - only for CIF files */}
+        {isCrystalStructure() && (
+          <section>
+            <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
+              Crystal
+            </h3>
+            <div className="space-y-3">
+              <p className="text-xs text-gray-500">Supercell Replication</p>
+              <div className="flex gap-2 items-center">
+                <div className="flex-1">
+                  <label className="block text-xs text-gray-400 mb-1">a</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={10}
+                    value={supercellA}
+                    onChange={(e) => setSupercellA(Math.max(1, parseInt(e.target.value) || 1))}
+                    className="w-full px-2 py-1 text-sm bg-gray-700 text-white rounded border border-gray-600 focus:border-blue-500 focus:outline-none"
+                  />
+                </div>
+                <span className="text-gray-500 pt-5">×</span>
+                <div className="flex-1">
+                  <label className="block text-xs text-gray-400 mb-1">b</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={10}
+                    value={supercellB}
+                    onChange={(e) => setSupercellB(Math.max(1, parseInt(e.target.value) || 1))}
+                    className="w-full px-2 py-1 text-sm bg-gray-700 text-white rounded border border-gray-600 focus:border-blue-500 focus:outline-none"
+                  />
+                </div>
+                <span className="text-gray-500 pt-5">×</span>
+                <div className="flex-1">
+                  <label className="block text-xs text-gray-400 mb-1">c</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={10}
+                    value={supercellC}
+                    onChange={(e) => setSupercellC(Math.max(1, parseInt(e.target.value) || 1))}
+                    className="w-full px-2 py-1 text-sm bg-gray-700 text-white rounded border border-gray-600 focus:border-blue-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+              <button
+                onClick={handleApplySupercell}
+                disabled={supercellA === 1 && supercellB === 1 && supercellC === 1}
+                className="w-full px-3 py-2 text-sm bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white rounded transition-colors"
+              >
+                Apply Supercell ({supercellA}×{supercellB}×{supercellC})
+              </button>
+            </div>
+          </section>
+        )}
 
         {/* Actions */}
         <section>

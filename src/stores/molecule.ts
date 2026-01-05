@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { Molecule, Atom, Bond } from '@/types';
-import { createAtom, createBond, generateAtomId, generateBondId } from '@/core/molecule';
+import { createAtom, createBond, generateAtomId, generateBondId, createSupercell, hasCellParams } from '@/core/molecule';
 import { rotatePointAroundAxis, type Vector3Tuple } from '@/core/geometry';
 
 interface ClipboardData {
@@ -48,6 +48,10 @@ interface MoleculeState {
 
   // Rotation
   rotateAtoms: (ids: number[], center: Vector3Tuple, axis: Vector3Tuple, angle: number) => void;
+
+  // Supercell
+  applySupercell: (na: number, nb: number, nc: number) => void;
+  isCrystalStructure: () => boolean;
 
   // Batch updates
   updateAtomStyle: (id: number, style: Partial<Atom['style']>) => void;
@@ -300,6 +304,26 @@ export const useMoleculeStore = create<MoleculeState>((set, get) => ({
       molecule: { ...state.molecule, atoms: newAtoms },
     };
   }),
+
+  applySupercell: (na, nb, nc) => set((state) => {
+    if (!state.molecule) return state;
+
+    try {
+      const supercell = createSupercell(state.molecule, na, nb, nc);
+      return {
+        molecule: supercell,
+        selectedAtomIds: new Set(),
+      };
+    } catch (error) {
+      console.error('Failed to create supercell:', error);
+      return state;
+    }
+  }),
+
+  isCrystalStructure: () => {
+    const state = get();
+    return state.molecule ? hasCellParams(state.molecule) : false;
+  },
 
   updateAtomStyle: (id, style) => set((state) => {
     if (!state.molecule) return state;

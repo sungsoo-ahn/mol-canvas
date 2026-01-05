@@ -7,8 +7,11 @@ import {
   createMoveAtomCommand,
   createAddBondCommand,
   createDeleteBondCommand,
+  createRotateAtomsCommand,
+  createSupercellCommand,
 } from '@/core/commands';
-import { calculateDistance } from '@/core/geometry';
+import { calculateDistance, calculateCentroid } from '@/core/geometry';
+import type { RenderMode, MaterialPreset } from '@/types';
 
 interface ToolInput {
   [key: string]: unknown;
@@ -349,6 +352,257 @@ export function executeTool(toolName: string, input: ToolInput): ToolResult {
         };
       }
 
+      case 'get_style_info': {
+        const styleStore = useStyleStore.getState();
+        return {
+          success: true,
+          result: {
+            renderMode: styleStore.renderMode,
+            materialPreset: styleStore.materialPreset,
+            atomScale: styleStore.atomScale,
+            bondScale: styleStore.bondScale,
+            backgroundColor: styleStore.backgroundColor,
+            outlineEnabled: styleStore.outlineEnabled,
+            outlineColor: styleStore.outlineColor,
+            outlineThickness: styleStore.outlineThickness,
+            aoEnabled: styleStore.aoEnabled,
+            aoIntensity: styleStore.aoIntensity,
+            ambientIntensity: styleStore.ambientIntensity,
+            directionalIntensity: styleStore.directionalIntensity,
+            environmentPreset: styleStore.environmentPreset,
+            environmentIntensity: styleStore.environmentIntensity,
+            unlitMode: styleStore.unlitMode,
+          },
+        };
+      }
+
+      case 'set_render_mode': {
+        const mode = input.mode as RenderMode;
+        const validModes: RenderMode[] = ['ball-and-stick', 'stick', 'space-filling', 'wireframe'];
+        if (!validModes.includes(mode)) {
+          return { success: false, error: `Invalid render mode. Must be one of: ${validModes.join(', ')}` };
+        }
+        useStyleStore.getState().setRenderMode(mode);
+        return {
+          success: true,
+          result: { message: `Render mode set to ${mode}` },
+        };
+      }
+
+      case 'set_material_preset': {
+        const preset = input.preset as MaterialPreset;
+        const validPresets: MaterialPreset[] = ['standard', 'glossy', 'matte', 'metallic', 'toon'];
+        if (!validPresets.includes(preset)) {
+          return { success: false, error: `Invalid material preset. Must be one of: ${validPresets.join(', ')}` };
+        }
+        useStyleStore.getState().setMaterialPreset(preset);
+        return {
+          success: true,
+          result: { message: `Material preset set to ${preset}` },
+        };
+      }
+
+      case 'set_outline': {
+        const styleStore = useStyleStore.getState();
+        const enabled = input.enabled as boolean;
+
+        styleStore.setOutlineEnabled(enabled);
+
+        if (enabled) {
+          if (input.color !== undefined) {
+            const color = input.color as string;
+            if (!color.match(/^#[0-9A-Fa-f]{6}$/)) {
+              return { success: false, error: 'Invalid hex color format. Use #RRGGBB format.' };
+            }
+            styleStore.setOutlineColor(color);
+          }
+          if (input.thickness !== undefined) {
+            const thickness = input.thickness as number;
+            if (thickness < 0.5 || thickness > 20) {
+              return { success: false, error: 'Outline thickness must be between 0.5 and 20' };
+            }
+            styleStore.setOutlineThickness(thickness);
+          }
+        }
+
+        return {
+          success: true,
+          result: { message: enabled ? 'Outlines enabled' : 'Outlines disabled' },
+        };
+      }
+
+      case 'set_ambient_occlusion': {
+        const styleStore = useStyleStore.getState();
+        const enabled = input.enabled as boolean;
+
+        styleStore.setAoEnabled(enabled);
+
+        if (enabled && input.intensity !== undefined) {
+          const intensity = input.intensity as number;
+          if (intensity < 0.1 || intensity > 3.0) {
+            return { success: false, error: 'AO intensity must be between 0.1 and 3.0' };
+          }
+          styleStore.setAoIntensity(intensity);
+        }
+
+        return {
+          success: true,
+          result: { message: enabled ? 'Ambient occlusion enabled' : 'Ambient occlusion disabled' },
+        };
+      }
+
+      case 'set_lighting': {
+        const styleStore = useStyleStore.getState();
+
+        if (input.ambient_intensity !== undefined) {
+          const intensity = input.ambient_intensity as number;
+          if (intensity < 0 || intensity > 2.0) {
+            return { success: false, error: 'Ambient intensity must be between 0 and 2.0' };
+          }
+          styleStore.setAmbientIntensity(intensity);
+        }
+
+        if (input.directional_intensity !== undefined) {
+          const intensity = input.directional_intensity as number;
+          if (intensity < 0 || intensity > 2.0) {
+            return { success: false, error: 'Directional intensity must be between 0 and 2.0' };
+          }
+          styleStore.setDirectionalIntensity(intensity);
+        }
+
+        return {
+          success: true,
+          result: { message: 'Lighting settings updated' },
+        };
+      }
+
+      case 'set_environment_map': {
+        const styleStore = useStyleStore.getState();
+        const preset = input.preset as 'none' | 'studio' | 'sunset' | 'dawn' | 'night' | 'warehouse' | 'forest' | 'apartment' | 'city';
+        const validPresets = ['none', 'studio', 'sunset', 'dawn', 'night', 'warehouse', 'forest', 'apartment', 'city'];
+
+        if (!validPresets.includes(preset)) {
+          return { success: false, error: `Invalid environment preset. Must be one of: ${validPresets.join(', ')}` };
+        }
+
+        styleStore.setEnvironmentPreset(preset);
+
+        if (input.intensity !== undefined) {
+          const intensity = input.intensity as number;
+          if (intensity < 0 || intensity > 3.0) {
+            return { success: false, error: 'Environment intensity must be between 0 and 3.0' };
+          }
+          styleStore.setEnvironmentIntensity(intensity);
+        }
+
+        return {
+          success: true,
+          result: { message: preset === 'none' ? 'Environment map disabled' : `Environment map set to ${preset}` },
+        };
+      }
+
+      case 'set_unlit_mode': {
+        const enabled = input.enabled as boolean;
+        useStyleStore.getState().setUnlitMode(enabled);
+        return {
+          success: true,
+          result: { message: enabled ? 'Unlit mode enabled (no shading)' : 'Unlit mode disabled (normal lighting)' },
+        };
+      }
+
+      case 'rotate_selected_atoms': {
+        if (!molecule) {
+          return { success: false, error: 'No molecule loaded' };
+        }
+
+        const selectedIds = Array.from(moleculeStore.selectedAtomIds);
+        if (selectedIds.length === 0) {
+          return { success: false, error: 'No atoms selected. Select atoms first using select_atoms.' };
+        }
+
+        const axis = input.axis as 'x' | 'y' | 'z';
+        const angleDegrees = input.angle as number;
+        const angleRadians = (angleDegrees * Math.PI) / 180;
+
+        // Get selected atoms
+        const selectedAtoms = molecule.atoms.filter(a => selectedIds.includes(a.id));
+        const positions = selectedAtoms.map(a => a.position);
+
+        // Calculate centroid
+        const centroid = calculateCentroid(positions);
+
+        // Define axis vector
+        const axisVector: [number, number, number] =
+          axis === 'x' ? [1, 0, 0] :
+          axis === 'y' ? [0, 1, 0] :
+          [0, 0, 1];
+
+        // Store old positions for undo
+        const oldPositions = new Map<number, [number, number, number]>();
+        for (const atom of selectedAtoms) {
+          oldPositions.set(atom.id, [...atom.position] as [number, number, number]);
+        }
+
+        // Execute rotation with undo support
+        const command = createRotateAtomsCommand(
+          selectedIds,
+          centroid,
+          axisVector,
+          angleRadians,
+          oldPositions
+        );
+        historyStore.execute(command);
+
+        return {
+          success: true,
+          result: {
+            message: `Rotated ${selectedIds.length} atom(s) by ${angleDegrees}° around ${axis.toUpperCase()} axis`,
+            rotatedAtomIds: selectedIds,
+          },
+        };
+      }
+
+      case 'create_supercell': {
+        if (!molecule) {
+          return { success: false, error: 'No molecule loaded' };
+        }
+
+        if (!moleculeStore.isCrystalStructure()) {
+          return { success: false, error: 'Cannot create supercell: the current molecule is not a crystal structure. Load a CIF file with unit cell parameters first.' };
+        }
+
+        const na = input.na as number;
+        const nb = input.nb as number;
+        const nc = input.nc as number;
+
+        if (na < 1 || na > 10 || nb < 1 || nb > 10 || nc < 1 || nc > 10) {
+          return { success: false, error: 'Supercell dimensions must be between 1 and 10' };
+        }
+
+        if (na === 1 && nb === 1 && nc === 1) {
+          return { success: false, error: 'Supercell dimensions (1×1×1) would not change the structure' };
+        }
+
+        const originalAtomCount = molecule.atoms.length;
+
+        // Use command for undo support
+        const command = createSupercellCommand(na, nb, nc);
+        historyStore.execute(command);
+
+        const newMolecule = useMoleculeStore.getState().molecule;
+        const newAtomCount = newMolecule?.atoms.length ?? 0;
+
+        return {
+          success: true,
+          result: {
+            message: `Created ${na}×${nb}×${nc} supercell. Expanded from ${originalAtomCount} to ${newAtomCount} atoms.`,
+            dimensions: { a: na, b: nb, c: nc },
+            originalAtomCount,
+            newAtomCount,
+          },
+        };
+      }
+
       default:
         return { success: false, error: `Unknown tool: ${toolName}` };
     }
@@ -365,42 +619,76 @@ export function executeTool(toolName: string, input: ToolInput): ToolResult {
  */
 export function getMoleculeContext(): string {
   const moleculeStore = useMoleculeStore.getState();
+  const styleStore = useStyleStore.getState();
   const molecule = moleculeStore.molecule;
 
+  const lines: string[] = [];
+
+  // Molecule info
   if (!molecule) {
-    return 'No molecule is currently loaded. The user can load a molecule by dragging and dropping an XYZ or PDB file, or by using the Import button.';
+    lines.push('No molecule is currently loaded. The user can load a molecule by dragging and dropping an XYZ, PDB, or CIF file, or by using the Import button.');
+  } else {
+    // Count elements
+    const elementCounts: Record<string, number> = {};
+    for (const atom of molecule.atoms) {
+      elementCounts[atom.element] = (elementCounts[atom.element] || 0) + 1;
+    }
+
+    const elementSummary = Object.entries(elementCounts)
+      .map(([el, count]) => `${count} ${el}`)
+      .join(', ');
+
+    // Count bond types
+    const bondCounts: Record<number, number> = { 1: 0, 2: 0, 3: 0 };
+    for (const bond of molecule.bonds) {
+      bondCounts[bond.order] = (bondCounts[bond.order] || 0) + 1;
+    }
+
+    const bondSummary: string[] = [];
+    if ((bondCounts[1] ?? 0) > 0) bondSummary.push(`${bondCounts[1]} single`);
+    if ((bondCounts[2] ?? 0) > 0) bondSummary.push(`${bondCounts[2]} double`);
+    if ((bondCounts[3] ?? 0) > 0) bondSummary.push(`${bondCounts[3]} triple`);
+
+    let moleculeInfo = `Molecule: ${molecule.atoms.length} atoms (${elementSummary}), ${molecule.bonds.length} bonds`;
+    if (bondSummary.length > 0) {
+      moleculeInfo += ` (${bondSummary.join(', ')})`;
+    }
+    lines.push(moleculeInfo);
+
+    // Crystal structure info
+    if (moleculeStore.isCrystalStructure()) {
+      const cellParams = molecule.metadata.cellParams as { a: number; b: number; c: number; alpha: number; beta: number; gamma: number } | undefined;
+      if (cellParams) {
+        lines.push(`Crystal structure with unit cell: a=${cellParams.a.toFixed(2)}Å, b=${cellParams.b.toFixed(2)}Å, c=${cellParams.c.toFixed(2)}Å, α=${cellParams.alpha.toFixed(1)}°, β=${cellParams.beta.toFixed(1)}°, γ=${cellParams.gamma.toFixed(1)}°`);
+        lines.push('Supercell tiling is available via create_supercell tool.');
+      }
+    }
+
+    if (moleculeStore.selectedAtomIds.size > 0) {
+      const selectedIds = Array.from(moleculeStore.selectedAtomIds);
+      lines.push(`Selected atoms: ${selectedIds.join(', ')}`);
+    }
   }
 
-  // Count elements
-  const elementCounts: Record<string, number> = {};
-  for (const atom of molecule.atoms) {
-    elementCounts[atom.element] = (elementCounts[atom.element] || 0) + 1;
+  // Style info
+  const styleInfo: string[] = [];
+  styleInfo.push(`Render: ${styleStore.renderMode}`);
+  styleInfo.push(`Material: ${styleStore.materialPreset}`);
+
+  if (styleStore.unlitMode) {
+    styleInfo.push('Unlit mode ON');
+  }
+  if (styleStore.outlineEnabled) {
+    styleInfo.push('Outlines ON');
+  }
+  if (styleStore.aoEnabled) {
+    styleInfo.push('AO ON');
+  }
+  if (styleStore.environmentPreset !== 'none') {
+    styleInfo.push(`Environment: ${styleStore.environmentPreset}`);
   }
 
-  const elementSummary = Object.entries(elementCounts)
-    .map(([el, count]) => `${count} ${el}`)
-    .join(', ');
+  lines.push(`Style: ${styleInfo.join(', ')}`);
 
-  // Count bond types
-  const bondCounts: Record<number, number> = { 1: 0, 2: 0, 3: 0 };
-  for (const bond of molecule.bonds) {
-    bondCounts[bond.order] = (bondCounts[bond.order] || 0) + 1;
-  }
-
-  const bondSummary: string[] = [];
-  if ((bondCounts[1] ?? 0) > 0) bondSummary.push(`${bondCounts[1]} single`);
-  if ((bondCounts[2] ?? 0) > 0) bondSummary.push(`${bondCounts[2]} double`);
-  if ((bondCounts[3] ?? 0) > 0) bondSummary.push(`${bondCounts[3]} triple`);
-
-  let context = `Current molecule: ${molecule.atoms.length} atoms (${elementSummary}), ${molecule.bonds.length} bonds`;
-  if (bondSummary.length > 0) {
-    context += ` (${bondSummary.join(', ')})`;
-  }
-
-  if (moleculeStore.selectedAtomIds.size > 0) {
-    const selectedIds = Array.from(moleculeStore.selectedAtomIds);
-    context += `\nCurrently selected atoms: ${selectedIds.join(', ')}`;
-  }
-
-  return context;
+  return lines.join('\n');
 }
