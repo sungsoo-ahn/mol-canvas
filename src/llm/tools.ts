@@ -420,4 +420,74 @@ export const moleculeTools: Tool[] = [
       required: ['na', 'nb', 'nc'],
     },
   },
+  {
+    name: 'execute_code',
+    description: `Execute JavaScript code to modify the molecule. The code runs in a sandboxed environment with access to:
+
+DATA:
+- atoms: Array of {id, element, position: [x,y,z], style, properties} - mutable
+- bonds: Array of {id, atom1, atom2, order, style} - mutable
+- selectedAtomIds: Array of selected atom IDs
+- metadata: Molecule metadata object
+
+MATH UTILITIES:
+- gaussian(mean=0, stddev=1): Random number from Gaussian distribution
+- randomUniform(min, max): Random number in range
+- random(): Random 0-1
+- distance(p1, p2): Euclidean distance between points
+- sqrt, pow, abs, sin, cos, tan, exp, log, PI, E, etc.
+- normalize(v), magnitude(v), dot(v1,v2), cross(v1,v2)
+
+ARRAY UTILITIES:
+- range(start, end, step): Generate array of numbers
+- sum(arr), mean(arr), std(arr)
+
+HELPERS:
+- getAtomsByElement(element): Filter atoms by element
+- getSelectedAtoms(): Get currently selected atoms
+- getAtomById(id): Find atom by ID
+- getCentroid(atomList?): Calculate center of atoms
+- log(...): Output messages
+
+Example - Add Gaussian noise to all atom positions:
+\`\`\`javascript
+for (const atom of atoms) {
+  atom.position[0] += gaussian(0, 0.1);
+  atom.position[1] += gaussian(0, 0.1);
+  atom.position[2] += gaussian(0, 0.1);
+}
+log("Added Gaussian noise with σ=0.1 to " + atoms.length + " atoms");
+\`\`\`
+
+Example - Scale molecule by 2x:
+\`\`\`javascript
+const center = getCentroid();
+for (const atom of atoms) {
+  atom.position[0] = center[0] + (atom.position[0] - center[0]) * 2;
+  atom.position[1] = center[1] + (atom.position[1] - center[1]) * 2;
+  atom.position[2] = center[2] + (atom.position[2] - center[2]) * 2;
+}
+\`\`\`
+
+Example - Move selected atoms:
+\`\`\`javascript
+for (const atom of getSelectedAtoms()) {
+  atom.position[0] += 5; // Move 5 Angstroms in X
+}
+\`\`\``,
+    input_schema: {
+      type: 'object' as const,
+      properties: {
+        code: {
+          type: 'string',
+          description: 'JavaScript code to execute. Modify atoms/bonds arrays in place.',
+        },
+        description: {
+          type: 'string',
+          description: 'Brief description of what the code does (for undo history)',
+        },
+      },
+      required: ['code', 'description'],
+    },
+  },
 ];

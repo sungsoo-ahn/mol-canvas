@@ -1,6 +1,7 @@
 import { useMoleculeStore } from '@/stores/molecule';
 import { useHistoryStore, Command } from '@/stores/history';
 import type { Vector3Tuple } from '@/core/geometry';
+import type { Molecule } from '@/types';
 
 /**
  * Execute a command through the history system (enables undo/redo)
@@ -235,5 +236,42 @@ export function createSupercellCommand(
       });
     },
     description: `Create ${na}×${nb}×${nc} supercell`,
+  };
+}
+
+/**
+ * Create a command to apply code-based molecule transformation
+ */
+export function createCodeExecutionCommand(
+  newMolecule: Molecule,
+  description: string
+): Command {
+  const store = useMoleculeStore.getState();
+  const originalMolecule = store.molecule;
+
+  if (!originalMolecule) {
+    throw new Error('No molecule loaded');
+  }
+
+  // Deep copy the original molecule for undo
+  const savedMolecule = {
+    ...originalMolecule,
+    atoms: originalMolecule.atoms.map(a => ({ ...a, style: { ...a.style } })),
+    bonds: originalMolecule.bonds.map(b => ({ ...b, style: { ...b.style } })),
+    metadata: { ...originalMolecule.metadata },
+  };
+
+  return {
+    execute: () => {
+      useMoleculeStore.setState({
+        molecule: newMolecule,
+      });
+    },
+    undo: () => {
+      useMoleculeStore.setState({
+        molecule: savedMolecule,
+      });
+    },
+    description,
   };
 }

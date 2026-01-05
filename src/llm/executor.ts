@@ -9,7 +9,9 @@ import {
   createDeleteBondCommand,
   createRotateAtomsCommand,
   createSupercellCommand,
+  createCodeExecutionCommand,
 } from '@/core/commands';
+import { executeCode, validateCode } from '@/core/codeExecutor';
 import { calculateDistance, calculateCentroid } from '@/core/geometry';
 import type { RenderMode, MaterialPreset } from '@/types';
 
@@ -599,6 +601,54 @@ export function executeTool(toolName: string, input: ToolInput): ToolResult {
             dimensions: { a: na, b: nb, c: nc },
             originalAtomCount,
             newAtomCount,
+          },
+        };
+      }
+
+      case 'execute_code': {
+        if (!molecule) {
+          return { success: false, error: 'No molecule loaded' };
+        }
+
+        const code = input.code as string;
+        const description = input.description as string || 'Code execution';
+
+        if (!code) {
+          return { success: false, error: 'No code provided' };
+        }
+
+        // Validate code first
+        const validation = validateCode(code);
+        if (!validation.valid) {
+          return { success: false, error: validation.error };
+        }
+
+        // Execute the code
+        const result = executeCode(code, {
+          molecule,
+          selectedAtomIds: Array.from(moleculeStore.selectedAtomIds),
+        });
+
+        if (!result.success) {
+          return {
+            success: false,
+            error: result.error,
+            result: { logs: result.logs },
+          };
+        }
+
+        // Apply the changes via command (for undo support)
+        if (result.molecule) {
+          const command = createCodeExecutionCommand(result.molecule, description);
+          historyStore.execute(command);
+        }
+
+        return {
+          success: true,
+          result: {
+            message: result.message,
+            logs: result.logs,
+            atomCount: result.molecule?.atoms.length,
           },
         };
       }
