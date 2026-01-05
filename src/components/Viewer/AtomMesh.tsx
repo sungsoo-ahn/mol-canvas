@@ -38,6 +38,7 @@ export const AtomMesh = memo(function AtomMesh({ atom }: AtomMeshProps) {
     (state) => state.hoveredAtomId === atom.id
   );
   const isDragging = useMoleculeStore((state) => state.isDragging);
+  const isRotationMode = useMoleculeStore((state) => state.isRotationMode);
   const selectAtom = useMoleculeStore((state) => state.selectAtom);
   const setHoveredAtom = useMoleculeStore((state) => state.setHoveredAtom);
   const setIsDragging = useMoleculeStore((state) => state.setIsDragging);
@@ -175,6 +176,9 @@ export const AtomMesh = memo(function AtomMesh({ atom }: AtomMeshProps) {
         selectAtom(atom.id, e.shiftKey);
       }
 
+      // Don't start drag when in rotation mode
+      if (isRotationMode) return;
+
       // Determine which atoms to drag
       // If this atom is selected and there are multiple selections, drag all selected
       // Otherwise just drag this atom
@@ -227,7 +231,7 @@ export const AtomMesh = memo(function AtomMesh({ atom }: AtomMeshProps) {
       window.addEventListener('mousemove', handleMouseMove);
       window.addEventListener('mouseup', handleMouseUp);
     },
-    [atom.id, atom.position, camera, getNDC, isSelected, selectAtom, setIsDragging, handleMouseMove, handleMouseUp]
+    [atom.id, atom.position, camera, getNDC, isSelected, isRotationMode, selectAtom, setIsDragging, handleMouseMove, handleMouseUp]
   );
 
   const handlePointerOver = useCallback(

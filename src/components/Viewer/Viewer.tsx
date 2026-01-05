@@ -4,10 +4,12 @@ import { useMoleculeStore } from '@/stores/molecule';
 import { useStyleStore } from '@/stores/style';
 import { MoleculeRenderer } from './MoleculeRenderer';
 import { AddAtomPlane } from './AddAtomPlane';
+import { RotationController } from './RotationController';
 
 export function Viewer() {
   const molecule = useMoleculeStore((state) => state.molecule);
   const isDragging = useMoleculeStore((state) => state.isDragging);
+  const isRotationMode = useMoleculeStore((state) => state.isRotationMode);
   const backgroundColor = useStyleStore((state) => state.backgroundColor);
 
   return (
@@ -18,15 +20,16 @@ export function Viewer() {
       <directionalLight position={[10, 10, 10]} intensity={0.8} />
       <directionalLight position={[-10, -10, -10]} intensity={0.3} />
       <OrbitControls
-        enablePan={!isDragging}
-        enableZoom={!isDragging}
-        enableRotate={!isDragging}
+        enablePan={!isDragging && !isRotationMode}
+        enableZoom={!isDragging && !isRotationMode}
+        enableRotate={!isDragging && !isRotationMode}
         minDistance={5}
         maxDistance={200}
         enableDamping={false}
         rotateSpeed={1.5}
       />
       <AddAtomPlane />
+      <RotationController />
       {molecule && <MoleculeRenderer molecule={molecule} />}
     </Canvas>
   );

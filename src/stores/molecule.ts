@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { Molecule, Atom, Bond } from '@/types';
 import { createAtom, createBond, generateAtomId, generateBondId } from '@/core/molecule';
+import { rotatePointAroundAxis, type Vector3Tuple } from '@/core/geometry';
 
 interface ClipboardData {
   atoms: Atom[];
@@ -12,6 +13,7 @@ interface MoleculeState {
   selectedAtomIds: Set<number>;
   hoveredAtomId: number | null;
   isDragging: boolean;
+  isRotationMode: boolean;
   clipboard: ClipboardData | null;
 
   // Actions
@@ -28,6 +30,9 @@ interface MoleculeState {
   // Dragging
   setIsDragging: (isDragging: boolean) => void;
 
+  // Rotation mode
+  setIsRotationMode: (isRotationMode: boolean) => void;
+
   // Edit operations
   deleteAtoms: (ids: number[]) => void;
   addAtom: (element: string, position: [number, number, number]) => number;
@@ -41,6 +46,9 @@ interface MoleculeState {
   cutSelectedAtoms: () => void;
   pasteAtoms: (offset?: [number, number, number]) => void;
 
+  // Rotation
+  rotateAtoms: (ids: number[], center: Vector3Tuple, axis: Vector3Tuple, angle: number) => void;
+
   // Batch updates
   updateAtomStyle: (id: number, style: Partial<Atom['style']>) => void;
   updateBondStyle: (id: number, style: Partial<Bond['style']>) => void;
@@ -51,6 +59,7 @@ export const useMoleculeStore = create<MoleculeState>((set, get) => ({
   selectedAtomIds: new Set(),
   hoveredAtomId: null,
   isDragging: false,
+  isRotationMode: false,
   clipboard: null,
 
   loadMolecule: (mol) => set({
@@ -90,6 +99,8 @@ export const useMoleculeStore = create<MoleculeState>((set, get) => ({
   setHoveredAtom: (id) => set({ hoveredAtomId: id }),
 
   setIsDragging: (isDragging) => set({ isDragging }),
+
+  setIsRotationMode: (isRotationMode) => set({ isRotationMode }),
 
   deleteAtoms: (ids) => set((state) => {
     if (!state.molecule) return state;
@@ -273,6 +284,22 @@ export const useMoleculeStore = create<MoleculeState>((set, get) => ({
       selectedAtomIds: newSelection,
     });
   },
+
+  rotateAtoms: (ids, center, axis, angle) => set((state) => {
+    if (!state.molecule) return state;
+
+    const idSet = new Set(ids);
+    const newAtoms = state.molecule.atoms.map(atom => {
+      if (!idSet.has(atom.id)) return atom;
+
+      const newPosition = rotatePointAroundAxis(atom.position, center, axis, angle);
+      return { ...atom, position: newPosition };
+    });
+
+    return {
+      molecule: { ...state.molecule, atoms: newAtoms },
+    };
+  }),
 
   updateAtomStyle: (id, style) => set((state) => {
     if (!state.molecule) return state;

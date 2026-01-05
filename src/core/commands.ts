@@ -1,5 +1,6 @@
 import { useMoleculeStore } from '@/stores/molecule';
 import { useHistoryStore, Command } from '@/stores/history';
+import type { Vector3Tuple } from '@/core/geometry';
 
 /**
  * Execute a command through the history system (enables undo/redo)
@@ -172,5 +173,30 @@ export function createDeleteBondCommand(bondId: number): Command {
       });
     },
     description: `Delete bond ${bondId}`,
+  };
+}
+
+/**
+ * Create a command to rotate multiple atoms around a center point
+ */
+export function createRotateAtomsCommand(
+  atomIds: number[],
+  center: Vector3Tuple,
+  axis: Vector3Tuple,
+  angle: number,
+  oldPositions: Map<number, Vector3Tuple>
+): Command {
+  return {
+    execute: () => {
+      useMoleculeStore.getState().rotateAtoms(atomIds, center, axis, angle);
+    },
+    undo: () => {
+      const store = useMoleculeStore.getState();
+      // Restore each atom to its old position
+      for (const [atomId, oldPos] of oldPositions) {
+        store.moveAtom(atomId, oldPos);
+      }
+    },
+    description: `Rotate ${atomIds.length} atom(s)`,
   };
 }

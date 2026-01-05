@@ -95,3 +95,46 @@ export function normalizeVector(v: Vector3Tuple): Vector3Tuple {
   if (length === 0) return [0, 0, 0];
   return [v[0] / length, v[1] / length, v[2] / length];
 }
+
+/**
+ * Calculate the geometric centroid of multiple points.
+ */
+export function calculateCentroid(positions: Vector3Tuple[]): Vector3Tuple {
+  if (positions.length === 0) return [0, 0, 0];
+
+  let sumX = 0, sumY = 0, sumZ = 0;
+  for (const pos of positions) {
+    sumX += pos[0];
+    sumY += pos[1];
+    sumZ += pos[2];
+  }
+
+  const n = positions.length;
+  return [sumX / n, sumY / n, sumZ / n];
+}
+
+/**
+ * Rotate a point around an axis passing through a center point.
+ * Uses axis-angle rotation via Three.js.
+ */
+export function rotatePointAroundAxis(
+  point: Vector3Tuple,
+  center: Vector3Tuple,
+  axis: Vector3Tuple,
+  angle: number
+): Vector3Tuple {
+  const p = new THREE.Vector3(point[0], point[1], point[2]);
+  const c = new THREE.Vector3(center[0], center[1], center[2]);
+  const a = new THREE.Vector3(axis[0], axis[1], axis[2]).normalize();
+
+  // Translate to origin (center becomes origin)
+  p.sub(c);
+
+  // Rotate around axis
+  p.applyAxisAngle(a, angle);
+
+  // Translate back
+  p.add(c);
+
+  return [p.x, p.y, p.z];
+}
